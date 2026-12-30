@@ -1,0 +1,7 @@
+/// `tez`: the slow parts of indic-nlp-library, rebuilt for whole corpora.
+Package {
+    name: "tez"
+    src: "."
+    entry: "tez.main"
+    ffi: Ffi { symbols: ["tez_*"] }
+}

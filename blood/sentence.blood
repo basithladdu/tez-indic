@@ -1,0 +1,220 @@
+/// `sentence_split` over a whole file, as the library's command line runs it: the lines are joined
+/// with spaces first, and one sentence comes out per line. `newer` follows the library's GitHub code
+/// instead of its 0.92 release, which drops text at two abbreviations in a row and breaks addresses.
+namespace tez
+
+/// The last character before `at`, and where it starts.
+priv fn char_before(d: [u8], at: u64) -> (u32, u64) {
+    let p = at - 1
+    while p > 0 && (d[p] & 0xC0) == 0x80 { p -= 1 }
+    let b = d[p].to_u32()
+    let c: u32 = if b < 0x80 {
+        b
+    } else if b < 0xE0 {
+        ((b & 31) << 6) | (d[p + 1].to_u32() & 63)
+    } else if b < 0xF0 {
+        ((b & 15) << 12) | ((d[p + 1].to_u32() & 63) << 6) | (d[p + 2].to_u32() & 63)
+    } else {
+        ((b & 7) << 18) | ((d[p + 1].to_u32() & 63) << 12) | ((d[p + 2].to_u32() & 63) << 6) | (d[p + 3].to_u32() & 63)
+    }
+    (c, p)
+}
+
+priv fn is_numeric(c: u32) -> bool {
+    if c < 0x80 { return c >= 48 && c <= 57 }
+    let a: u64 = 0
+    let z = NUMERIC.len()
+    while a < z {
+        let m = (a + z) / 2
+        if NUMERIC[m].1 < c { a = m + 1 } else { z = m }
+    }
+    a < NUMERIC.len() && NUMERIC[a].0 <= c
+}
+
+/// What the library allows inside an address such as `x.org`.
+@inline
+priv fn is_name_byte(b: u8) -> bool {
+    (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' || b == '-'
+}
+
+/// Length of the sentence mark at `i`, or 0. With `dandas` the full stop isn't one.
+@inline
+priv fn stop_at(d: [u8], i: u64, dandas: bool) -> u64 {
+    match d[i] {
+        '?' | '!' => 1,
+        '.' => if dandas { 0 } else { 1 },
+        0xE0 => if d[i + 1] == 0xA5 && (d[i + 2] == 0xA4 || d[i + 2] == 0xA5) { 3 } else { 0 },
+        0xEA | 0xE1 => if !dandas && is_indic_mark(d, i, if d[i] == 0xEA { 7 } else { 8 }) { 3 } else { 0 },
+        _ => 0,
+    }
+}
+
+/// Joins lines with spaces and trims the ends.
+pub fn joined_lines(mut data: std.bytes.Bytes) -> (u64, u64) {
+    let n = data.len()
+    if n > 0 && data.byte(n - 1) == '\n' { n -= 1 }
+    let all = data.slice_mut(0, n)
+    let i: u64 = 0
+    while i < n {
+        i = std.bytes.find_byte(all, i, n, '\n')
+        if i < n { all[i] = ' ' }
+    }
+    trim(data.view_of(), 0, n)
+}
+
+/// Languages whose own full stop is the danda.
+pub fn ends_with_danda(lang: str) -> bool {
+    match lang {
+        "as" | "bn" | "hi" | "ne" | "or" | "pa" | "sa" | "sd" => true,
+        _ => false,
+    }
+}
+
+/// Appends `d` with runs of spaces made one.
+priv fn push_single_spaced(mut out: std.bytes.Bytes, d: [u8]) {
+    let n = d.len()
+    let at: u64 = 0
+    while at < n {
+        let sp = std.bytes.find_byte(d, at, n, ' ')
+        let end = if sp < n { sp + 1 } else { n }
+        out.push_bytes(d[at..end])
+        at = end
+        while at < n && d[at] == ' ' { at += 1 }
+    }
+}
+
+/// Where the sentence that `i` lies in ends: just after the next mark that counts as one, or at the
+/// end of the text.
+priv fn next_end(d: [u8], from: u64, dandas: bool, newer: bool) -> u64 {
+    let n = d.len()
+    let i = from
+    while i < n {
+        let k = 0u64
+        while i < n {
+            k = stop_at(d, i, dandas)
+            if k > 0 { break }
+            i += char_len(d[i])
+        }
+        if i >= n { break }
+        let at = i
+        i += k
+        if at > 0 {
+            let b = d[at - 1]
+            if b < 0x80 { if b >= '0' && b <= '9' { continue } } else if is_numeric(char_before(d, at).0) { continue }
+        }
+        // at the very start the newer library looks at the text's last character instead
+        if newer && is_name_byte(d[if at > 0 { at - 1 } else { n - 1 }]) && i < n && is_name_byte(d[i]) { continue }
+        return i
+    }
+    n
+}
+
+/// Whether the danda alone ends sentences here: in some languages it does wherever a text has one.
+pub fn has_dandas(d: [u8], s: Script) -> bool {
+    let n = d.len()
+    ends_with_danda(s.lang) && (std.bytes.find(d, 0, n, b"\xe0\xa5\xa4") < n || std.bytes.find(d, 0, n, b"\xe0\xa5\xa5") < n)
+}
+
+/// How a sentence leaves the second pass: `Full`, or perhaps cut short after one word or a short form.
+@derive(Copy)
+priv enum Ending { Full, Alone, Short }
+
+priv fn ending_of(sentence: [u8], s: Script, hindi: Script) -> Ending {
+    let len = sentence.len()
+    if sentence[len - 1] != '.' { return .Full }
+    let word = len
+    while word > 0 && sentence[word - 1] != ' ' { word -= 1 }
+    if word == 0 { return .Alone }
+    if is_abbreviation(sentence[word..len - 1], s, hindi) { .Short } else { .Full }
+}
+
+/// The first place at or after `from` where the text can be cut and its parts split on their own.
+/// Two full sentences in a row leave nothing of what came before them in the second pass.
+pub fn safe_cut(d: [u8], from: u64, s: Script, hindi: Script, dandas: bool, newer: bool) -> u64 {
+    let n = d.len()
+    let p = from
+    while p < n && (d[p] & 0xC0) == 0x80 { p += 1 }
+    let at = next_end(d, p, dandas, newer)
+    if dandas { return at }
+    let full = false
+    while at < n {
+        let end = next_end(d, at, dandas, newer)
+        let (a, z) = trim(d, at, end)
+        if a < z {
+            let now = ending_of(d[a..z], s, hindi) is .Full
+            if full && now { return at }
+            full = now
+        }
+        at = end
+    }
+    n
+}
+
+/// Splits one text without line ends into sentences, one per line of `out`.
+pub fn split_into(d: [u8], mut out: std.bytes.Bytes, s: Script, hindi: Script, newer: bool) {
+    // blanks at the ends go first: the rules ask what the first and last characters are
+    let (a, z) = trim(d, 0, d.len())
+    split_part(d[a..z], 0, z - a, mut out, s, hindi, has_dandas(d, s), newer)
+}
+
+/// Splits `d[from..to]`, where both ends are the text's own or a `safe_cut`.
+pub fn split_part(d: [u8], from: u64, to: u64, mut out: std.bytes.Bytes, s: Script, hindi: Script, dandas: bool, newer: bool) {
+    // the second pass undoes breaks at abbreviations; `held` is the sentence it may still extend
+    let held = std.bytes.Bytes.with_capacity(256)
+    let bad = false
+    let begin = from
+    while begin < to {
+        let end = next_end(d, begin, dandas, newer)
+        let (a, z) = trim(d, begin, end)
+        begin = end
+        if a >= z { continue }
+        let sentence = d[a..z]
+        if dandas {
+            out.push_bytes(sentence)
+            out.push_byte('\n')
+            continue
+        }
+        let how = ending_of(sentence, s, hindi)
+        if !(how is .Full) {
+            let alone = how is .Alone
+            if !alone && (!newer || (held.len() > 0 && !bad)) {
+                // the release forgets what it held if that was unfinished too
+                if held.len() > 0 && !bad { flush(mut out, mut held, newer) } else { held.clear() }
+                held.push_bytes(sentence)
+            } else {
+                held.push_byte(' ')
+                held.push_bytes(sentence)
+            }
+            bad = true
+        } else if bad {
+            held.push_byte(' ')
+            held.push_bytes(sentence)
+            flush(mut out, mut held, newer)
+            bad = false
+        } else {
+            if held.len() > 0 { flush(mut out, mut held, newer) }
+            held.push_bytes(sentence)
+        }
+    }
+    if held.len() > 0 { flush(mut out, mut held, newer) }
+}
+
+priv fn flush(mut out: std.bytes.Bytes, mut held: std.bytes.Bytes, newer: bool) {
+    if !newer {
+        out.push_bytes(held.view_of())
+        out.push_byte('\n')
+        held.clear()
+        return
+    }
+    let (a, z) = trim(held.view_of(), 0, held.len())
+    push_single_spaced(mut out, held.view_of()[a..z])
+    out.push_byte('\n')
+    held.clear()
+}
+
+priv fn is_abbreviation(w: [u8], s: Script, hindi: Script) -> bool {
+    if w.len() == 0 || w.len() > 30 { return false }
+    let h = std.bytes.Bytes.with_capacity(40)
+    convert_into(w, mut h, s, hindi)
+    is_short_form(h.view_of())
+}

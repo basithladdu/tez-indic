@@ -1,0 +1,154 @@
+/// `trivial_tokenize` for the Brahmi-derived scripts, joined with spaces as the library's own
+/// command line does.
+namespace tez
+
+@derive(Copy)
+priv enum Seq {
+    /// Not in a number.
+    Out,
+    /// Inside a run of digits.
+    Digits,
+    /// Digits, then one of `, . : /`.
+    Mark,
+}
+
+/// ASCII class: 0 ordinary, 1 space or tab, 2 newline, 3 digit, 4 punctuation, 5 `, . : /`.
+/// The library's pattern leaves the backslash out, so it stays ordinary.
+priv fn ascii_class(b: u8) -> u8 {
+    if b == ' ' || b == '\t' { return 1 }
+    if b == '\n' { return 2 }
+    if b >= '0' && b <= '9' { return 3 }
+    if b == ',' || b == '.' || b == ':' || b == '/' { return 5 }
+    if b == '\\' || b <= ' ' || b >= 127 { return 0 }
+    if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') { return 0 }
+    4
+}
+
+/// Class of every first byte: 6, 7 and 8 mark `E0`, `EA` and `E1`, which may open a danda or
+/// another Indic full stop.
+priv fn first_byte_classes() -> [u8; 256] {
+    let t: [u8; 256] = [0u8; 256]
+    for i in 0..128u64 { t[i] = ascii_class(i.to_u8()) }
+    t[0xE0] = 6
+    t[0xEA] = 7
+    t[0xE1] = 8
+    t
+}
+
+/// Whether the three bytes at `i` are one of the library's non-ASCII punctuation marks.
+@inline
+priv fn is_indic_mark(d: [u8], i: u64, class: u8) -> bool {
+    let b1 = d[i + 1]
+    let b2 = d[i + 2]
+    if class == 6 { return b1 == 0xA5 && (b2 == 0xA4 || b2 == 0xA5) }
+    if class == 7 { return (b1 == 0xAB && (b2 == 0xB0 || b2 == 0xB1)) || (b1 == 0xAF && b2 >= 0xAB && b2 <= 0xAF) }
+    b1 == 0xB1 && (b2 == 0xBE || b2 == 0xBF)
+}
+
+pub fn tokenize_into(d: [u8], mut out: std.bytes.Bytes) {
+    let class = first_byte_classes()
+    let n = d.len()
+    let line = out.len()
+    let gap = false
+    let seq: Seq = .Out
+    // The library never closes up a number sequence that opens its line.
+    let opens_line = false
+    let i: u64 = 0
+    while i < n {
+        let c = class[d[i].to_u64()]
+        if c == 1 {
+            // "10 5" is two numbers; "10 . 5" goes on
+            if seq is .Digits { seq = .Out }
+            gap = true
+            i += 1
+            // a run of digits, a space, then a mark still counts, so look ahead
+            if i < n && class[d[i].to_u64()] == 5 && out.len() > line {
+                let last = out.byte(out.len() - 1)
+                if last >= '0' && last <= '9' { seq = .Digits }
+            }
+            continue
+        }
+        if c == 3 {
+            let j = i + 1
+            while j < n && d[j] >= '0' && d[j] <= '9' { j += 1 }
+            if (seq is .Mark) && !opens_line {
+                // "10 ." + "5": drop the space before the mark and write none after it
+                let at = out.len()
+                let mark = out.byte(at - 1)
+                out.truncate(at - 2)
+                out.push_byte(mark)
+            } else {
+                if gap && out.len() > line { out.push_byte(' ') }
+                if !(seq is .Mark) { opens_line = out.len() == line }
+            }
+            gap = false
+            out.push_bytes(d[i..j])
+            seq = .Digits
+            i = j
+            continue
+        }
+        if c == 4 || c == 5 || (c >= 6 && is_indic_mark(d, i, c)) {
+            if out.len() > line { out.push_byte(' ') }
+            if c >= 6 {
+                out.push_bytes(d[i..i + 3])
+                i += 3
+            } else {
+                out.push_byte(d[i])
+                i += 1
+            }
+            gap = true
+            seq = if c == 5 && (seq is .Digits) { Seq.Mark } else { Seq.Out }
+            continue
+        }
+        if gap && out.len() > line { out.push_byte(' ') }
+        gap = false
+        seq = .Out
+        if c == 2 {
+            out.push_byte('\n')
+            line = out.len()
+            i += 1
+            continue
+        }
+        // an ordinary stretch
+        let j = i
+        while j < n {
+            let k = class[d[j].to_u64()]
+            if k == 0 { j += 1; continue }
+            if k < 6 || is_indic_mark(d, j, k) { break }
+            j += 3
+        }
+        out.push_bytes(d[i..j])
+        i = j
+    }
+}
+
+/// `trivial_tokenize_urdu`: Urdu's own marks as well as the ASCII ones, and no rule for numbers.
+pub fn tokenize_urdu_into(d: [u8], mut out: std.bytes.Bytes) {
+    let class = first_byte_classes()
+    let n = d.len()
+    let line = out.len()
+    let gap = false
+    let i: u64 = 0
+    while i < n {
+        let b = d[i]
+        let c = class[b.to_u64()]
+        if c == 1 { gap = true; i += 1; continue }
+        let len = char_len(b)
+        let mark = c == 4 || c == 5 || (len == 2 && is_urdu_mark(b, d[i + 1]))
+        if (gap || mark) && out.len() > line { out.push_byte(' ') }
+        out.push_bytes(d[i..i + len])
+        gap = mark
+        i += len
+        if c == 2 { line = out.len(); gap = false }
+    }
+}
+
+@inline
+priv fn is_urdu_mark(b: u8, next: u8) -> bool {
+    match b {
+        0xD8 => next == 0x89 || next == 0x8A || next == 0x8C || next == 0x9E,
+        0xD9 => next >= 0xAA && next <= 0xAD,
+        0xDB => next == 0x94,
+        _ => false,
+    }
+}

@@ -1,0 +1,229 @@
+/// `morph`: splits words into stems and endings with the library's Morfessor models. The search is
+/// Morfessor's own, down to the order of the additions, so ties fall the same way.
+namespace tez
+
+/// Longest piece the search considers.
+priv const LONGEST: u64 = 30
+
+pub struct Model {
+    lead: u8,
+    /// Log of the model's token count, and the fixed part of a new piece's cost.
+    tokens: f64,
+    gap: f64,
+    /// Cost of a new piece by length, before its letters are taken off.
+    start: [f64; 32],
+    letter: [f64; 128],
+    /// Known pieces: cost, and where their letters are in `letters`.
+    cost: Vec<f64>,
+    at: Vec<u32>,
+    len: Vec<u8>,
+    hash: Vec<u64>,
+    letters: std.bytes.Bytes,
+    /// Open-addressed table of piece numbers plus one; a power of two long.
+    table: Vec<u32>,
+}
+
+@inline
+@overflow(wrap)
+priv fn stir(h: u64, c: u8) -> u64 { (h ^ (c.to_u64() + 1)) * 0x9E3779B97F4A7C15 }
+
+@inline
+priv fn seat_of(h: u64, mask: u64) -> u64 { (h >> 32) & mask }
+
+priv fn f64_at(d: [u8], i: u64) -> f64 {
+    let w: u64 = 0
+    for k in 0..8u64 { w |= d[i + k].to_u64() << (k * 8).to_u8() }
+    std.f64.from_bits(w)
+}
+
+/// Reads a packed model, or `.None` if `d` isn't one for the script with this `lead`.
+pub fn model_of(d: [u8], lead: u8) -> Option<Model> {
+    let head = 8 + 8 + 16 + 32 * 8 + 128 * 8 + 8
+    if d.len() < head || d[0..8] != b"TEZMORF1" { return .None }
+    let start: [f64; 32] = [0.0f64; 32]
+    for i in 0..32u64 { start[i] = f64_at(d, 32 + i * 8) }
+    let letter: [f64; 128] = [0.0f64; 128]
+    for i in 0..128u64 { letter[i] = f64_at(d, 288 + i * 8) }
+    let n = f64_at(d, head - 8).to_bits()
+    if n > d.len() { return .None }
+    let size: u64 = 16
+    while size < n * 2 { size *= 2 }
+    let m = Model {
+        lead, tokens: f64_at(d, 16), gap: f64_at(d, 24), start, letter,
+        cost: Vec.with_capacity(n), at: Vec.with_capacity(n), len: Vec.with_capacity(n), hash: Vec.with_capacity(n),
+        letters: std.bytes.Bytes.with_capacity(d.len()), table: Vec.filled(size, 0u32),
+    }
+    let i = head
+    for k in 0..n {
+        if i + 9 > d.len() || i + 9 + d[i + 8].to_u64() > d.len() { return .None }
+        let len = d[i + 8]
+        let h: u64 = 0
+        for c in d[i + 9..i + 9 + len.to_u64()] {
+            if c >= 128 { return .None }
+            h = stir(h, c)
+        }
+        m.cost.push(f64_at(d, i))
+        m.len.push(len)
+        m.at.push(m.letters.len().to_u32())
+        m.hash.push(h)
+        m.letters.push_bytes(d[i + 9..i + 9 + len.to_u64()])
+        let seat = seat_of(h, size - 1)
+        while m.table[seat] != 0 { seat = (seat + 1) & (size - 1) }
+        m.table[seat] = (k + 1).to_u32()
+        i += 9 + len.to_u64()
+    }
+    .Some(m)
+}
+
+/// The number of the known piece `w`, or `.None`.
+@inline
+priv fn piece_of(m: Model, w: [u8], h: u64) -> Option<u64> {
+    let mask = m.table.len() - 1
+    let seat = seat_of(h, mask)
+    while m.table[seat] != 0 {
+        let k = (m.table[seat] - 1).to_u64()
+        if m.hash[k] == h {
+            let at = m.at[k].to_u64()
+            if m.letters.view_of()[at..at + m.len[k].to_u64()] == w { return .Some(k) }
+        }
+        seat = (seat + 1) & mask
+    }
+    .None
+}
+
+/// What a piece the model has never seen costs.
+priv fn new_cost(m: Model, w: [u8]) -> f64 {
+    let c = m.start[w.len()]
+    for x in w { c -= m.letter[x.to_u64()] }
+    m.tokens + (m.gap + c)
+}
+
+/// Scratch space for one word at a time.
+priv struct Search {
+    letters: Vec<u8>,
+    best: Vec<f64>,
+    from: Vec<u32>,
+}
+
+/// Writes `word`, whose letters (low seven bits) are in `s.letters`, as pieces.
+priv fn search(m: Model, word: [u8], mut s: Search, mut out: std.bytes.Bytes, marker: bool) {
+    let n = s.letters.len()
+    s.best.clear()
+    s.from.clear()
+    s.best.push(0.0)
+    s.from.push(0)
+    for _ in 0..n {
+        s.best.push(std.f64.INFINITY)
+        s.from.push(0)
+    }
+    let w = s.letters.view_of()
+    for a in 0..n {
+        let base = s.best[a]
+        let h: u64 = 0
+        let sum = 0.0f64
+        let last = std.num.min(n, a + LONGEST)
+        for z in a + 1..last + 1 {
+            let c = w[z - 1]
+            h = stir(h, c)
+            sum += m.letter[c.to_u64()]
+            let add = match piece_of(m, w[a..z], h) {
+                .Some(k) => m.cost[k],
+                .None => {
+                    // a rough figure rules most out; only near misses need the exact sum
+                    if base + (m.tokens + m.gap + m.start[z - a] - sum) > s.best[z] + 0.001 { continue }
+                    new_cost(m, w[a..z])
+                },
+            }
+            let total = base + add
+            if total < s.best[z] {
+                s.best[z] = total
+                s.from[z] = a.to_u32()
+            }
+        }
+    }
+    // walk back, then write forwards
+    let cuts: Vec<u32> = []
+    let z = n
+    while z > 0 {
+        cuts.push(z.to_u32())
+        z = s.from[z].to_u64()
+    }
+    let a: u64 = 0
+    let i = cuts.len()
+    while i > 0 {
+        i -= 1
+        let e = cuts[i].to_u64()
+        if a > 0 { out.push_byte(' ') }
+        out.push_bytes(word[a * 3..e * 3])
+        if marker { out.push_bytes(if a > 0 { b"_S_" } else { b"_R_" }) }
+        a = e
+    }
+}
+
+/// Low seven bits of each letter of `word` into `letters`; false if any character is outside the
+/// script or a digit, which leaves the word whole.
+priv fn letters_of(word: [u8], lead: u8, mut letters: Vec<u8>) -> bool {
+    letters.clear()
+    let n = word.len()
+    if n == 0 || n % 3 != 0 { return false }
+    let i: u64 = 0
+    while i < n {
+        if word[i] != 0xE0 || (word[i + 1] & 0xFE) != lead { return false }
+        let low = ((word[i + 1] & 1) << 6) | (word[i + 2] & 0x3F)
+        if low >= 0x66 && low <= 0x6F { return false }
+        letters.push(low)
+        i += 3
+    }
+    true
+}
+
+@derive(Copy)
+priv struct Seen {
+    word: u32,
+    len: u32,
+    at: u32,
+    end: u32,
+}
+
+priv const SEEN: u64 = 1 << 15
+
+/// Every line of `d`: words between spaces, each split into its pieces. `trimmed` leaves out the
+/// blanks at both ends of a line first.
+pub fn morph_into(d: [u8], mut out: std.bytes.Bytes, m: Model, marker: bool, trimmed: bool) {
+    let s = Search { letters: [], best: [], from: [] }
+    let size: u64 = if d.len() < 4096 { 64 } else { SEEN }
+    // words come back often, so remember where each was last written
+    let seen: Vec<Seen> = Vec.filled(size, Seen { word: 0, len: 0, at: 0, end: 0 })
+    let n = d.len()
+    let at: u64 = 0
+    while at < n {
+        let nl = std.bytes.find_byte(d, at, n, '\n')
+        let (a, z) = if trimmed { trim(d, at, nl) } else { (at, nl) }
+        while true {
+            let e = std.bytes.find_byte(d, a, z, ' ')
+            let word = d[a..e]
+            let h: u64 = 0
+            for b in word { h = stir(h, b) }
+            let slot = seat_of(h, size - 1)
+            let was = seen[slot]
+            let old = was.word.to_u64()
+            let begin = out.len()
+            if was.len.to_u64() == e - a && e > a && d[old..old + was.len.to_u64()] == word {
+                for k in was.at.to_u64()..was.end.to_u64() { out.push_byte(out.byte(k)) }
+            } else {
+                if letters_of(word, m.lead, mut s.letters) {
+                    search(m, word, mut s, mut out, marker)
+                } else {
+                    out.push_bytes(word)
+                    if marker { out.push_bytes(b"_E_") }
+                }
+                seen[slot] = Seen { word: a.to_u32(), len: (e - a).to_u32(), at: begin.to_u32(), end: out.len().to_u32() }
+            }
+            if e >= z { break }
+            out.push_byte(' ')
+            a = e + 1
+        }
+        out.push_byte('\n')
+        at = nl + 1
+    }
+}

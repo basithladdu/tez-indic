@@ -1,0 +1,180 @@
+/// Script tables: where each language's letters sit in Unicode and which of them the normaliser
+/// rewrites. The rules are indic-nlp-library 0.92's `indic_normalize.py`, defaults only.
+namespace tez
+
+/// What the normaliser does with one letter of a script (index: its low seven bits).
+pub const PLAIN: u8 = 0
+/// Write `arg` and then the script's nukta.
+pub const SPLIT_NUKTA: u8 = 1
+/// Write `arg`, a letter of the same script.
+pub const SWAP: u8 = 2
+/// Write the common danda (U+0964).
+pub const DANDA: u8 = 3
+/// Write the common double danda (U+0965).
+pub const DOUBLE_DANDA: u8 = 4
+/// May join the letter written before it: look in `pairs`.
+pub const JOINS: u8 = 5
+/// As `JOINS`, but only if the two stand side by side in the input (Gurmukhi vowels).
+pub const JOINS_RAW: u8 = 6
+
+@derive(Copy)
+pub struct Pair {
+    first: u8,
+    second: u8,
+    joined: u8,
+}
+
+pub struct Script {
+    lang: str,
+    /// Second UTF-8 byte of the block's first 64 letters; the other 64 have this plus one.
+    lead: u8,
+    /// False where the library knows no rules of its own (Sinhala): only the common ones run.
+    known: bool,
+    /// `|` becomes a danda.
+    pipe: bool,
+    malayalam: bool,
+    tamil: bool,
+    kind: [u8; 128],
+    arg: [u8; 128],
+    pairs: Vec<Pair>,
+    /// Whether `''` still has to become `"`.
+    quotes: bool,
+    /// What to write for a letter no pair took (Malayalam's lone au sign), or 0.
+    lone: u8,
+}
+
+priv fn blank(lang: str, lead: u8) -> Script {
+    Script {
+        lang: lang.clone(), lead, known: true, pipe: false, malayalam: false, tamil: false,
+        kind: [0u8; 128], arg: [0u8; 128], pairs: [], quotes: true, lone: 0,
+    }
+}
+
+priv fn set(mut s: Script, letter: u64, kind: u8, arg: u8) {
+    s.kind[letter] = kind
+    s.arg[letter] = arg
+}
+
+priv fn join(mut s: Script, first: u8, second: u8, joined: u8, kind: u8) {
+    s.kind[second.to_u64()] = kind
+    s.pairs.push(Pair { first, second, joined })
+}
+
+/// The tables for an ISO 639 code, or `.None` if this build doesn't handle the language.
+pub fn script_of(lang: str) -> Option<Script> {
+    let lead: u8 = match lang {
+        "hi" | "mr" | "sa" | "kK" | "ne" | "sd" => 0xA4,
+        "bn" | "as" => 0xA6,
+        "pa" => 0xA8,
+        "gu" => 0xAA,
+        "or" => 0xAC,
+        "ta" => 0xAE,
+        "te" => 0xB0,
+        "kn" => 0xB2,
+        "ml" => 0xB4,
+        "si" => 0xB6,
+        _ => 0,
+    }
+    if lead == 0 { return .None }
+    let s = blank(lang, lead)
+    match lead {
+        0xA4 => {
+            s.pipe = true
+            set(mut s, 0x72, SWAP, 0x0F)
+            set(mut s, 0x29, SPLIT_NUKTA, 0x28)
+            set(mut s, 0x31, SPLIT_NUKTA, 0x30)
+            set(mut s, 0x34, SPLIT_NUKTA, 0x33)
+            set(mut s, 0x58, SPLIT_NUKTA, 0x15)
+            set(mut s, 0x59, SPLIT_NUKTA, 0x16)
+            set(mut s, 0x5A, SPLIT_NUKTA, 0x17)
+            set(mut s, 0x5B, SPLIT_NUKTA, 0x1C)
+            set(mut s, 0x5C, SPLIT_NUKTA, 0x21)
+            set(mut s, 0x5D, SPLIT_NUKTA, 0x22)
+            set(mut s, 0x5E, SPLIT_NUKTA, 0x2B)
+            set(mut s, 0x5F, SPLIT_NUKTA, 0x2F)
+        },
+        0xA6 => {
+            s.pipe = true
+            set(mut s, 0x5C, SPLIT_NUKTA, 0x21)
+            set(mut s, 0x5D, SPLIT_NUKTA, 0x22)
+            set(mut s, 0x5F, SPLIT_NUKTA, 0x2F)
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+            set(mut s, 0x77, DANDA, 0)
+            join(mut s, 0x47, 0x3E, 0x4B, JOINS)
+            join(mut s, 0x47, 0x57, 0x4C, JOINS)
+        },
+        0xA8 => {
+            s.pipe = true
+            join(mut s, 0x05, 0x3E, 0x06, JOINS_RAW)
+            join(mut s, 0x72, 0x3F, 0x07, JOINS_RAW)
+            join(mut s, 0x72, 0x40, 0x08, JOINS_RAW)
+            join(mut s, 0x73, 0x41, 0x09, JOINS_RAW)
+            join(mut s, 0x73, 0x42, 0x0A, JOINS_RAW)
+            join(mut s, 0x72, 0x47, 0x0F, JOINS_RAW)
+            join(mut s, 0x05, 0x48, 0x10, JOINS_RAW)
+            join(mut s, 0x73, 0x4B, 0x13, JOINS_RAW)
+            join(mut s, 0x05, 0x4C, 0x14, JOINS_RAW)
+            set(mut s, 0x33, SPLIT_NUKTA, 0x32)
+            set(mut s, 0x36, SPLIT_NUKTA, 0x38)
+            set(mut s, 0x59, SPLIT_NUKTA, 0x16)
+            set(mut s, 0x5A, SPLIT_NUKTA, 0x17)
+            set(mut s, 0x5B, SPLIT_NUKTA, 0x1C)
+            set(mut s, 0x5E, SPLIT_NUKTA, 0x2B)
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+        },
+        0xAA => {
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+        },
+        0xAC => {
+            join(mut s, 0x05, 0x3E, 0x06, JOINS)
+            join(mut s, 0x0F, 0x57, 0x10, JOINS)
+            join(mut s, 0x13, 0x57, 0x14, JOINS)
+            join(mut s, 0x47, 0x56, 0x58, JOINS)
+            join(mut s, 0x47, 0x3E, 0x4B, JOINS)
+            join(mut s, 0x47, 0x57, 0x4C, JOINS)
+            set(mut s, 0x5C, SPLIT_NUKTA, 0x21)
+            set(mut s, 0x5D, SPLIT_NUKTA, 0x22)
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+            set(mut s, 0x7C, DANDA, 0)
+            set(mut s, 0x35, SWAP, 0x2C)
+        },
+        0xAE => {
+            s.tamil = true
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+            join(mut s, 0x12, 0x57, 0x14, JOINS)
+            join(mut s, 0x46, 0x3E, 0x4A, JOINS)
+            join(mut s, 0x47, 0x3E, 0x4B, JOINS)
+            join(mut s, 0x46, 0x57, 0x4C, JOINS)
+        },
+        0xB0 => {
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+            join(mut s, 0x46, 0x56, 0x48, JOINS)
+        },
+        0xB2 => {
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+            join(mut s, 0x3F, 0x55, 0x40, JOINS)
+            join(mut s, 0x46, 0x55, 0x47, JOINS)
+            join(mut s, 0x46, 0x56, 0x48, JOINS)
+            join(mut s, 0x46, 0x42, 0x4A, JOINS)
+            join(mut s, 0x4A, 0x55, 0x4B, JOINS)
+        },
+        0xB4 => {
+            s.malayalam = true
+            s.lone = 0x4C
+            set(mut s, 0x64, DANDA, 0)
+            set(mut s, 0x65, DOUBLE_DANDA, 0)
+            join(mut s, 0x46, 0x3E, 0x4A, JOINS)
+            join(mut s, 0x47, 0x3E, 0x4B, JOINS)
+            join(mut s, 0x46, 0x57, 0x4C, JOINS)
+        },
+        _ => s.known = false,
+    }
+    .Some(s)
+}

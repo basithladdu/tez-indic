@@ -1,0 +1,126 @@
+/// The same commands for programs: a C library that the Python package loads.
+namespace tez
+
+/// Answers in place of a length: the text isn't UTF-8, the handle is in use on another thread,
+/// or it is no handle.
+pub const NOT_TEXT: u64 = 0xFFFF_FFFF_FFFF_FFFF
+pub const BUSY: u64 = 0xFFFF_FFFF_FFFF_FFFE
+pub const NO_HANDLE: u64 = 0xFFFF_FFFF_FFFF_FFFD
+
+/// Copies as much of `from` as fits.
+priv fn copy_out(from: [u8], mut to: [u8]) {
+    let n = std.num.min(from.len(), to.len())
+    let _ = std.slice.copy_from(mut to[0..n], from[0..n])
+}
+
+/// Prepares a command. `args` is a command line of `tez` with one argument a line and no paths,
+/// `model` the bytes of a .tezm file for `morph` and empty for the rest. Answers a handle for
+/// `tez_run` and `tez_lines`, or 0 and the reason in `why`, ended by a zero byte.
+@export("tez_open")
+pub fn tez_open(args: [u8], model: [u8], mut why: [u8]) -> u64 {
+    let list: Vec<str> = []
+    let at: u64 = 0
+    while at <= args.len() {
+        let e = std.bytes.find_byte(args, at, args.len(), '\n')
+        match (try std.bytes.to_str(args[at..e])) {
+            .Ok(s) => list.push(s),
+            .Err(_) => return 0,
+        }
+        at = e + 1
+    }
+    let job = match parse(list) {
+        .Ok(r) => r.job,
+        .Err(w) => { copy_out(std.bytes.of_str("$w\0").view_of(), mut why); return 0 },
+    }
+    if job.op is .Morph {
+        job.model = model_of(model, job.from.lead)
+        if job.model is .None { copy_out(b"not a word model for this language\0", mut why); return 0 }
+    }
+    match std.hot.try_box_new_shared(move job) { .Ok(h) => h, .Err(_) => 0 }
+}
+
+/// Runs a prepared command over one text, line ends included. Answers the length of the result,
+/// which is in `out` if it fits; if not, call again with that much room.
+@export("tez_run")
+pub fn tez_run(handle: u64, text: [u8], mut out: [u8]) -> u64 {
+    if (try std.bytes.validate_utf8(text)).is_err() { return NOT_TEXT }
+    let job = match std.hot.try_box_claim<Job>(handle) {
+        .Claimed { value } => move value,
+        .Busy => return BUSY,
+        .Invalid => return NO_HANDLE,
+    }
+    // here the text isn't made of lines, so nothing is dropped at the ends of one
+    let r = match job.op {
+        .NormalizeUrdu => {
+            let b = std.bytes.Bytes.with_capacity(text.len() + text.len() / 4 + 64)
+            urdu_line(decode(text), mut b, job.variant)
+            b
+        },
+        .Morph => {
+            let b = std.bytes.Bytes.with_capacity(text.len() * 2 + 64)
+            if job.model is .Some(m) { morph_into(text, mut b, m, job.variant, false) }
+            b
+        },
+        _ => run_piece(job, text),
+    }
+    std.hot.try_box_put(handle, move job)
+    if r.len() <= out.len() { copy_out(r.view_of(), mut out) }
+    r.len()
+}
+
+/// Every line of `d` as a text of its own, whose end is the end of the line. The commands that
+/// write several lines for a text end them with an empty one.
+pub fn run_texts(job: Job, d: [u8]) -> std.bytes.Bytes {
+    // this one ends its lines itself, and drops the blanks around them as its caller does
+    if job.op is .Syllabify { return run_piece(job, d) }
+    let out = std.bytes.Bytes.with_capacity(d.len() + d.len() / 4 + 64)
+    let at: u64 = 0
+    while at < d.len() {
+        let nl = std.bytes.find_byte(d, at, d.len(), '\n')
+        out.push_bytes(run_piece(job, d[at..nl]).view_of())
+        out.push_byte('\n')
+        at = nl + 1
+    }
+    out
+}
+
+/// Runs a prepared command over many texts on every core: one text a line, each with its line end,
+/// and no other line ends inside. The answers are a line each too, except from sentence_split,
+/// which ends each text's sentences with an empty line. Answers a handle for `tez_take` and the
+/// length in `size`, or 0 and one of the three codes above.
+@export("tez_lines")
+pub fn tez_lines(handle: u64, text: [u8], mut size: u64) -> u64 {
+    let job = match std.hot.try_box_claim<Job>(handle) {
+        .Claimed { value } => move value,
+        .Busy => { size = BUSY; return 0 },
+        .Invalid => { size = NO_HANDLE; return 0 },
+    }
+    let parts = provide { std.tasks.PoolTasks } { run_batch(job, text, true) }
+    std.hot.try_box_put(handle, move job)
+    let .Some(parts) = move parts else { size = NOT_TEXT; return 0 }
+    let n: u64 = 0
+    for p in parts { n += p.len() }
+    size = n
+    match std.hot.try_box_new_shared(move parts) { .Ok(h) => h, .Err(_) => 0 }
+}
+
+/// Writes the answers to `out`, which must have room for all of them, and frees their handle.
+@export("tez_take")
+pub fn tez_take(answers: u64, mut out: [u8]) -> u64 {
+    let parts = match std.hot.try_box_claim<Vec<std.bytes.Bytes>>(answers) {
+        .Claimed { value } => move value,
+        _ => return NO_HANDLE,
+    }
+    let at: u64 = 0
+    for p in parts {
+        copy_out(p.view_of(), mut out[at..])
+        at += p.len()
+    }
+    std.hot.try_box_put(answers, move parts)
+    std.hot.try_box_drop<Vec<std.bytes.Bytes>>(answers)
+    at
+}
+
+/// Frees a handle from `tez_open`.
+@export("tez_close")
+pub fn tez_close(handle: u64) -> bool { std.hot.try_box_drop<Job>(handle) }

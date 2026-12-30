@@ -1,0 +1,208 @@
+/// Urdu, which the library hands to urduhack: normalising and sentence splitting.
+namespace tez
+
+@inline
+priv fn urdu_kind(c: u32) -> u8 { if c >= 0x600 && c < 0x700 { URDU_KIND[(c - 0x600).to_u64()] } else { 0 } }
+
+priv fn is_blank_char(c: u32) -> bool {
+    if c < 0x80 { return c == 32 || (c >= 9 && c <= 13) }
+    c == 0x85 || c == 0xA0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000
+}
+
+@inline
+priv fn is_latin_digit(c: u32) -> bool { c >= 48 && c <= 57 }
+
+/// Letters of A to Z, with the two others that match them when case is ignored.
+@inline
+priv fn is_latin(c: u32) -> bool { (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 0x17F || c == 0x212A }
+
+/// Length of the line end at `i`, or 0.
+priv fn line_end(a: Vec<u32>, i: u64) -> u64 {
+    if a[i] == 10 || a[i] == 11 { return 1 }
+    if a[i] == 13 && i + 1 < a.len() && a[i + 1] == 10 { 2 } else { 0 }
+}
+
+/// Punctuation, less the backslash: urduhack's pattern leaves it out by accident.
+@inline
+priv fn is_any_mark(c: u32) -> bool {
+    if c < 0x80 { return c != 92 && ((c >= 33 && c <= 47) || (c >= 58 && c <= 64) || (c >= 91 && c <= 96) || (c >= 123 && c <= 126)) }
+    (urdu_kind(c) & 2) != 0
+}
+
+/// Whether a space goes between two neighbours.
+priv fn parts(a: u32, b: u32) -> bool {
+    let left = (urdu_kind(a) & 1) != 0
+    let right = (urdu_kind(b) & 1) != 0
+    if left && (is_latin_digit(b) || is_latin(b) || is_any_mark(b)) { return true }
+    if right && ((is_latin_digit(a) && b != 0x621) || is_latin(a)) { return true }
+    is_any_mark(a) && !is_any_mark(b) && !is_latin_digit(b) && b != 32 && b != 10
+}
+
+/// The letters to write for `c`, if it is one of the forms Urdu text shouldn't hold.
+priv fn proper_form(c: u32) -> Option<(u32, u32)> {
+    let a: u64 = 0
+    let z = URDU_FORMS.len()
+    while a < z {
+        let m = (a + z) / 2
+        if URDU_FORMS[m].0 < c { a = m + 1 } else { z = m }
+    }
+    if a < URDU_FORMS.len() && URDU_FORMS[a].0 == c { .Some((URDU_FORMS[a].1, URDU_FORMS[a].2)) } else { .None }
+}
+
+/// Adds `c`, joining it to a letter it completes.
+@inline
+priv fn push_joined(mut v: Vec<u32>, c: u32) {
+    let n = v.len()
+    if n > 0 {
+        for j in URDU_JOINS {
+            if j.1 == c && j.0 == v[n - 1] && j.0 != j.1 { v[n - 1] = j.2; return }
+        }
+    }
+    v.push(c)
+}
+
+/// One text, or one line without its end.
+pub fn urdu_line(line: Vec<u32>, mut out: std.bytes.Bytes, keep_marks: bool) {
+    // quotes and dashes; unlike the other scripts, joiners and odd spaces stay for now
+    let a: Vec<u32> = Vec.with_capacity(line.len() + 8)
+    for c in line {
+        match c {
+            0xFEFF => {},
+            0x201E | 0x201C | 0x201D => a.push(34),
+            0x2013 => a.push(45),
+            0x2014 => { a.push(32); a.push(45); a.push(32) },
+            0x2026 => { a.push(46); a.push(46); a.push(46) },
+            0xB4 | 0x2018 | 0x201A | 0x2019 | 39 => {
+                let n = a.len()
+                if n > 0 && a[n - 1] == 39 { a[n - 1] = 34 } else { a.push(39) }
+            },
+            _ => a.push(c),
+        }
+    }
+    // runs of blanks become one space
+    let b: Vec<u32> = Vec.with_capacity(a.len())
+    let n = a.len()
+    let i: u64 = 0
+    while i < n {
+        if line_end(a, i) > 0 {
+            while i < n && line_end(a, i) > 0 { i += line_end(a, i) }
+            b.push(10)
+        } else if is_blank_char(a[i]) {
+            while i < n && is_blank_char(a[i]) { i += 1 }
+            b.push(32)
+        } else {
+            b.push(a[i])
+            i += 1
+        }
+    }
+    let from: u64 = 0
+    let to = b.len()
+    while from < to && (is_blank_char(b[from]) || (b[from] >= 28 && b[from] <= 31)) { from += 1 }
+    while to > from && (is_blank_char(b[to - 1]) || (b[to - 1] >= 28 && b[to - 1] <= 31)) { to -= 1 }
+    let v: Vec<u32> = Vec.with_capacity(to - from + 8)
+    for k in from..to {
+        let c = b[k]
+        if !keep_marks && (urdu_kind(c) & 4) != 0 { continue }
+        match proper_form(c) {
+            .Some((x, y)) => {
+                if x != 0 { push_joined(mut v, x) }
+                if y != 0 { push_joined(mut v, y) }
+            },
+            .None => push_joined(mut v, c),
+        }
+    }
+    let w: Vec<u32> = Vec.with_capacity(v.len() + v.len() / 4 + 8)
+    for k in 0..v.len() {
+        if k > 0 && parts(v[k - 1], v[k]) { w.push(32) }
+        w.push(v[k])
+    }
+    encode(w, mut out)
+}
+
+/// Normalises each line on its own. (The library's command line runs a whole Urdu file together
+/// into one line, because urduhack strips the line ends.)
+pub fn normalize_urdu_into(d: [u8], mut out: std.bytes.Bytes, keep_marks: bool) {
+    let n = d.len()
+    let at: u64 = 0
+    while at < n {
+        let nl = std.bytes.find_byte(d, at, n, '\n')
+        urdu_line(decode(d[at..nl]), mut out, keep_marks)
+        if nl < n { out.push_byte('\n') }
+        at = nl + 1
+    }
+}
+
+/// The next word of `d[from..to]`: where it starts and ends, both `to` when there is none.
+priv fn next_word(d: [u8], from: u64, to: u64) -> (u64, u64) {
+    let a = from
+    while a < to {
+        let k = blank_at(d, a)
+        if k == 0 { break }
+        a += k
+    }
+    let z = a
+    while z < to && blank_at(d, z) == 0 { z += char_len(d[z]) }
+    (a, z)
+}
+
+priv fn is_urdu_stop(w: [u8]) -> bool { w == b"\xdb\x94" || w == b"\xd8\x8c" }
+
+/// Words of one stretch, broken into sentences after words that usually end one. Sentences of a
+/// single word are dropped, as urduhack does.
+priv fn urdu_stretch(d: [u8], from: u64, to: u64, mut out: std.bytes.Bytes) {
+    let begin = out.len()
+    let words: u64 = 0
+    let (a, z) = next_word(d, from, to)
+    while a < to {
+        if words > 0 { out.push_byte(' ') }
+        out.push_bytes(d[a..z])
+        words += 1
+        let follow = next_word(d, z, to)
+        let b = follow.0
+        let y = follow.1
+        let ends = b < to && is_ending_word(d[a..z]) && !is_joiner_word(d[b..y])
+        if ends && is_urdu_stop(d[b..y]) {
+            out.push_byte(' ')
+            out.push_bytes(d[b..y])
+            words += 1
+            let after = next_word(d, y, to)
+            b = after.0
+            y = after.1
+        }
+        if ends || b >= to {
+            if words > 1 { out.push_byte('\n') } else { out.truncate(begin) }
+            begin = out.len()
+            words = 0
+        }
+        a = b
+        z = y
+    }
+}
+
+/// Splits one text into sentences, one per line. `newer` as in `split_into`.
+pub fn split_urdu_into(d: [u8], mut out: std.bytes.Bytes, newer: bool) {
+    let n = d.len()
+    let (a, z) = next_word(d, 0, n)
+    if newer && a < n && next_word(d, z, n).0 >= n {
+        out.push_bytes(d[a..z])
+        out.push_byte('\n')
+        return
+    }
+    let at: u64 = 0
+    while at < n {
+        let stop = std.bytes.find(d, at, n, b"\xdb\x94")
+        let end = if stop < n { stop + 2 } else { n }
+        let (p, q) = next_word(d, at, end)
+        // one word alone is dropped here too
+        if p < end && next_word(d, q, end).0 < end {
+            let s = at
+            while s < end {
+                let mark = std.bytes.find(d, s, end, b"\xd8\x9f")
+                let e = if mark < end { mark + 2 } else { end }
+                urdu_stretch(d, s, e, mut out)
+                s = e
+            }
+        }
+        at = end
+    }
+}

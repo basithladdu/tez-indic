@@ -1,0 +1,539 @@
+/// `tez`: indic-nlp-library's normalise, tokenise, syllable and script-conversion steps over whole
+/// files, on every core. Output is byte for byte what the library writes.
+namespace tez
+
+pub const USAGE: str = "usage: tez COMMAND [INPUT] [OUTPUT] -l LANG [options]\n\n  normalize       clean up Unicode variants\n  tokenize        split off punctuation\n  detokenize      put punctuation back\n  sentence_split  one sentence per line\n  syllabify       split words into syllables\n  morph           split words into stems and endings\n  wc              count lines, words and characters\n  indic2roman     to ITRANS spelling\n  roman2indic     from ITRANS spelling\n  script_convert  change script: -s LANG -t LANG\n  script_unify    one script for all: -m naive|basic|aggressive -c LANG\n  prep            normalize, tokenize, then convert to Devanagari\n\nLANG: hi mr sa kK ne sd bn as pa gu or ta te kn ml si ur\n(ur: normalize, tokenize, detokenize, sentence_split, wc)\nINPUT and OUTPUT default to standard input and output; - means the same.\n\nnormalize also takes --remove-nuktas, --chandras, --vowel-ending and\n--nasals anusvara-strict|anusvara-relaxed|consonants; for one script each:\n--addak --tippi --vowel-bases (pa), --remap-wa (or), --remap-assamese (as),\n--chillus --geminated-t (ml), --keep-marks (ur).\nsentence_split follows the library's GitHub code; --like-0.92 follows its last\nrelease, which loses text after two short forms in a row.\nsyllabify takes --simple, for the library's simpler rule.\nmorph takes --marker and --models DIR (default: models).\nBLOOD_THREADS sets the number of threads.\n"
+
+@derive(Copy)
+pub enum Op {
+    Normalize,
+    Tokenize,
+    TokenizeUrdu,
+    NormalizeUrdu,
+    SplitUrdu,
+    Detokenize,
+    SentenceSplit,
+    Syllabify,
+    Morph,
+    Count,
+    ToRoman,
+    FromRoman,
+    Convert,
+    Unify,
+    Prep,
+}
+
+pub struct Job {
+    op: Op,
+    from: Script,
+    to: Script,
+    /// Set when `options` ask for anything: the table for what is left after them.
+    rest: Option<Script>,
+    options: Options,
+    model: Option<Model>,
+    /// The command's own switch: endings marked (morph), vowel marks kept (Urdu), simpler
+    /// syllables (syllabify).
+    variant: bool,
+    newer: bool,
+}
+
+priv const BATCH: u64 = 64 << 20
+priv const PIECE: u64 = 1 << 20
+priv const SLACK: u64 = 1 << 14
+
+/// The normaliser with the job's options.
+priv fn normalize_with(job: Job, d: [u8], mut out: std.bytes.Bytes) {
+    match job.rest {
+        .Some(rest) => {
+            let a = std.bytes.Bytes.with_capacity(d.len() + d.len() / 4 + 64)
+            prepare(d, mut a, job.from, job.options)
+            normalize_into(a.view_of(), mut out, rest)
+        },
+        .None => normalize_into(d, mut out, job.from),
+    }
+}
+
+/// `job` over `d`, which holds whole lines of valid UTF-8 without carriage returns.
+pub fn run_piece(job: Job, d: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(d.len() + d.len() / 4 + 64)
+    match job.op {
+        .Normalize => normalize_with(job, d, mut out),
+        .Tokenize => tokenize_into(d, mut out),
+        .TokenizeUrdu => tokenize_urdu_into(d, mut out),
+        .NormalizeUrdu => normalize_urdu_into(d, mut out, job.variant),
+        .Detokenize => detokenize_into(d, mut out),
+        .Syllabify => syllabify_into(d, mut out, job.from, job.variant),
+        .Morph => {
+            if job.model is .Some(m) { morph_into(d, mut out, m, job.variant, true) }
+        },
+        .ToRoman => to_roman_into(d, mut out, job.from),
+        .FromRoman => from_roman_into(d, mut out, job.from),
+        .Convert => convert_into(d, mut out, job.from, job.to),
+        .Unify => {
+            let a = std.bytes.Bytes.with_capacity(d.len() + d.len() / 8 + 64)
+            normalize_with(job, d, mut a)
+            convert_into(a.view_of(), mut out, job.from, job.to)
+        },
+        .Prep => {
+            let a = std.bytes.Bytes.with_capacity(d.len() + d.len() / 8 + 64)
+            normalize_into(d, mut a, job.from)
+            let b = std.bytes.Bytes.with_capacity(a.len() + a.len() / 4 + 64)
+            tokenize_into(a.view_of(), mut b)
+            convert_into(b.view_of(), mut out, job.from, job.to)
+        },
+        .Count => push_counts(d, mut out),
+        // these need the whole text at once
+        .SplitUrdu => split_urdu_into(d, mut out, job.newer),
+        .SentenceSplit => split_into(d, mut out, job.from, job.to, job.newer),
+    }
+    out
+}
+
+/// Lines, words and characters of `d`, as three numbers of eight bytes.
+priv fn push_counts(d: [u8], mut out: std.bytes.Bytes) {
+    let n = d.len()
+    let lines: u64 = 0
+    let words: u64 = 0
+    let chars: u64 = 0
+    let at: u64 = 0
+    while at < n {
+        let nl = std.bytes.find_byte(d, at, n, '\n')
+        let a = at
+        let z = nl
+        while a < z && d[a] == ' ' { a += 1 }
+        // the line end shields the spaces before it, so only an unfinished line loses them
+        if nl >= n { while z > a && d[z - 1] == ' ' { z -= 1 } }
+        words += 1
+        for b in d[a..z] { if b == ' ' { words += 1 } }
+        lines += 1
+        at = nl + 1
+    }
+    for b in d { if (b & 0xC0) != 0x80 { chars += 1 } }
+    for x in [lines, words, chars] { for k in 0..8u8 { out.push_byte(((x >> (k * 8)) & 255).to_u8()) } }
+}
+
+/// Python reads text with `\r\n` and a lone `\r` as `\n`.
+priv fn plain_newlines(mut data: std.bytes.Bytes) {
+    let n = data.len()
+    if std.bytes.find_byte(data.view_of(), 0, n, '\r') >= n { return }
+    let clean = std.bytes.Bytes.with_capacity(n)
+    for i in 0..n {
+        let b = data.byte(i)
+        if b != '\r' { clean.push_byte(b) } else if i + 1 >= n || data.byte(i + 1) != '\n' { clean.push_byte('\n') }
+    }
+    data = move clean
+}
+
+/// Cuts `d` into pieces of about a megabyte that end at line ends.
+priv fn cut(d: [u8]) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let n = d.len()
+    let at: u64 = 0
+    while at < n {
+        let want = at + PIECE
+        let end = if want >= n { n } else { std.bytes.find_byte(d, want, n, '\n') + 1 }
+        let stop = if end > n { n } else { end }
+        out.push((at, stop))
+        at = stop
+    }
+    out
+}
+
+/// Runs `job` over whole lines on every core, in order, or over a text a line
+/// with `texts`; `.None` if `d` isn't UTF-8.
+pub fn run_batch(job: Job, d: [u8], texts: bool) -> Option<Vec<std.bytes.Bytes>> needs { std.tasks.Tasks } {
+    let pieces = cut(d)
+    let done = std.tasks.par_map_dynamic(pieces.view_of(), 1, |p: (u64, u64)| -> Option<std.bytes.Bytes> {
+        let piece = d[p.0..p.1]
+        if (try std.bytes.validate_utf8(piece)).is_err() { return .None }
+        .Some(if texts { run_texts(job, piece) } else { run_piece(job, piece) })
+    })
+    let out: Vec<std.bytes.Bytes> = Vec.with_capacity(done.len())
+    for r in move done {
+        match move r {
+            .Some(b) => out.push(move b),
+            .None => return .None,
+        }
+    }
+    .Some(move out)
+}
+
+/// Bytes of the regular file open as `fd` from the first line that starts at or after `at` up to
+/// the end of the line that `to` falls in. Neighbouring ranges share no line and miss none.
+priv fn lines_from(fd: std.os.Fd, at: u64, to: u64) -> std.bytes.Bytes needs { std.sys.Fs } fails { std.sys.IoError } {
+    let data = std.bytes.Bytes.with_capacity(to - at + SLACK)
+    // one byte early, to see whether `at` itself starts a line
+    let begin = if at == 0 { 0 } else { at - 1 }
+    std.sys.Fs.read_at(fd, begin, to - begin, mut data)?
+    let from: u64 = 0
+    if at > 0 {
+        let n = data.len()
+        from = std.bytes.find_byte(data.view_of(), 0, n, '\n') + 1
+        if from > n {
+            data.clear()
+            return data
+        }
+    }
+    let seen = data.len()
+    let more = seen > from && data.byte(seen - 1) != '\n'
+    while more {
+        let got = std.sys.Fs.read_at(fd, begin + seen, SLACK, mut data)?
+        let n = data.len()
+        let end = std.bytes.find_byte(data.view_of(), seen, n, '\n')
+        if end < n { data.truncate(end + 1) }
+        more = got > 0 && end >= n
+        seen = n
+    }
+    data.consume(from)
+    data
+}
+
+/// Like `pump`, for a regular file of `size` bytes: each thread reads its own share.
+priv fn pump_file(job: Job, input: std.os.Fd, size: u64, output: Option<std.os.Fd>) -> bool needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    let at: u64 = 0
+    while at < size {
+        let ranges: Vec<(u64, u64)> = []
+        while at < size && ranges.len() < BATCH / PIECE {
+            let to = std.num.min(at + PIECE, size)
+            ranges.push((at, to))
+            at = to
+        }
+        let done = std.tasks.par_map_dynamic(ranges.view_of(), 1, |r: (u64, u64)| -> Result<Option<std.bytes.Bytes>, std.sys.IoError> {
+            try {
+                let piece = lines_from(input, r.0, r.1)?
+                plain_newlines(mut piece)
+                if (try std.bytes.validate_utf8(piece.view_of())).is_err() { .Ok(.None) } else { .Ok(.Some(run_piece(job, piece.view_of()))) }
+            } catch {
+                std.sys.IoError { kind, path, .. } => .Err(std.sys.IoError { kind, path: path.clone() }),
+            }
+        })
+        for r in done {
+            match r {
+                .Ok(.Some(b)) => send(output, b.view_of())?,
+                .Ok(.None) => return false,
+                .Err(e) => fail std.sys.IoError { kind: e.kind, path: e.path.clone() },
+            }
+        }
+    }
+    true
+}
+
+/// Opens `path`. For `-` it is `device`, which lets a redirected file be read on every core, or
+/// `.None` for the standard streams themselves where there is no such thing (Windows).
+priv fn open(path: str, device: str, how: std.sys.OpenHow) -> Option<std.os.Fd> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if path != "-" { return .Some(std.sys.Fs.open(path, how)?) }
+    try { .Some(std.sys.Fs.open(device, how)?) } catch { std.sys.IoError { .. } => .None }
+}
+
+priv fn close(move fd: Option<std.os.Fd>) needs { std.sys.Fs } {
+    if move fd is .Some(f) { std.sys.Fs.close_quiet(move f) }
+}
+
+priv fn take(input: Option<std.os.Fd>, mut data: std.bytes.Bytes) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if input is .Some(fd) { std.sys.Fs.read_some(fd, mut data)? } else { std.sys.Stdio.read_in(mut data)? }
+}
+
+priv fn send(output: Option<std.os.Fd>, d: [u8]) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if output is .Some(fd) { std.sys.Fs.write_all(fd, d)? } else { std.sys.Stdio.write_out(d)? }
+}
+
+/// Runs `job` from `input` to `output`, about 64 MB at a time. False if the text isn't UTF-8.
+priv fn pump(job: Job, input: Option<std.os.Fd>, output: Option<std.os.Fd>) -> bool needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    let data = std.bytes.Bytes.with_capacity(BATCH + PIECE)
+    let target = BATCH
+    let more = true
+    while more {
+        while more && data.len() < target {
+            if take(input, mut data)? == 0 { more = false }
+        }
+        let whole = data.len()
+        if more {
+            while whole > 0 && data.byte(whole - 1) != '\n' { whole -= 1 }
+            if whole == 0 {
+                // one line longer than the batch: read on until it ends
+                target *= 2
+                continue
+            }
+        }
+        target = BATCH
+        let batch = std.bytes.Bytes.with_capacity(whole)
+        batch.push_bytes(data.view_of()[0..whole])
+        data.consume(whole)
+        plain_newlines(mut batch)
+        let .Some(parts) = run_batch(job, batch.view_of(), false) else { return false }
+        for p in parts { send(output, p.view_of())? }
+    }
+    true
+}
+
+/// The whole input.
+priv fn whole(input: Option<std.os.Fd>) -> std.bytes.Bytes needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let data = std.bytes.Bytes.with_capacity(BATCH)
+    while take(input, mut data)? > 0 {}
+    data
+}
+
+priv fn op_of(name: str) -> Option<Op> {
+    match name {
+        "normalize" => .Some(.Normalize),
+        "tokenize" => .Some(.Tokenize),
+        "detokenize" => .Some(.Detokenize),
+        "sentence_split" => .Some(.SentenceSplit),
+        "syllabify" => .Some(.Syllabify),
+        "morph" => .Some(.Morph),
+        "wc" => .Some(.Count),
+        "indic2roman" => .Some(.ToRoman),
+        "roman2indic" => .Some(.FromRoman),
+        "script_convert" => .Some(.Convert),
+        "script_unify" => .Some(.Unify),
+        "prep" => .Some(.Prep),
+        _ => .None,
+    }
+}
+
+/// What the command line asks for.
+pub struct Request {
+    job: Job,
+    input: str,
+    output: str,
+    models: str,
+}
+
+/// Reads the command line, or says what is wrong with it.
+pub fn parse(args: Vec<str>) -> Result<Request, str> {
+    if args.len() == 0 { return .Err("no command") }
+    let name = args[0].clone()
+    let .Some(op) = op_of(name) else { return .Err("unknown command $name") }
+    let paths: Vec<str> = []
+    let lang = ""
+    let target = "hi"
+    let mode = "basic"
+    let models = "models"
+    let variant = false
+    let newer = true
+    let switch_of = ""
+    let o = no_options()
+    let given_target = false
+    let owner = ""
+    let i: u64 = 1
+    while i < args.len() {
+        let a = args[i].clone()
+        i += 1
+        let takes = match a {
+            "-l" | "--lang" | "-s" | "--srclang" | "-t" | "--tgtlang" | "-m" | "--mode" | "-c" | "--common_lang" | "--nasals" | "--models" => true,
+            _ => false,
+        }
+        if takes {
+            if i >= args.len() { return .Err("$a needs a value") }
+            let v = args[i].clone()
+            i += 1
+            match a {
+                "-l" | "--lang" | "-s" | "--srclang" => lang = v,
+                "-t" | "--tgtlang" | "-c" | "--common_lang" => { target = v; given_target = true },
+                "-m" | "--mode" => mode = v,
+                "--models" => models = v,
+                _ => match v {
+                    "anusvara-strict" => o.nasals = .AnusvaraStrict,
+                    "anusvara-relaxed" => o.nasals = .AnusvaraRelaxed,
+                    "consonants" => o.nasals = .Consonants,
+                    _ => return .Err("--nasals is anusvara-strict, anusvara-relaxed or consonants"),
+                },
+            }
+            continue
+        }
+        match a {
+            "--marker" => { variant = true; switch_of = "morph" },
+            "--like-0.92" => { newer = false; switch_of = "sentence_split" },
+            "--keep-marks" => { variant = true; switch_of = "normalize" },
+            "--simple" => { variant = true; switch_of = "syllabify" },
+            "--remove-nuktas" => o.remove_nuktas = true,
+            "--chandras" => o.chandras = true,
+            "--vowel-ending" => o.vowel_ending = true,
+            "--addak" => { o.addak = true; owner = "pa" },
+            "--tippi" => { o.tippi = true; owner = "pa" },
+            "--vowel-bases" => { o.vowel_bases = true; owner = "pa" },
+            "--remap-wa" => { o.remap_wa = true; owner = "or" },
+            "--remap-assamese" => { o.remap_assamese = true; owner = "as" },
+            "--chillus" => { o.chillus = true; owner = "ml" },
+            "--geminated-t" => { o.geminated_t = true; owner = "ml" },
+            _ => {
+                if a != "-" && a.starts_with("-") { return .Err("unknown option $a") }
+                paths.push(a)
+            },
+        }
+    }
+    if paths.len() > 2 { return .Err("too many paths") }
+    if has_any(o) && !(op is .Normalize) { return .Err("only normalize takes that option") }
+    if owner != "" && owner != lang { return .Err("that option is for $owner only") }
+    if switch_of != "" && switch_of != name { return .Err("that switch is for $switch_of only") }
+    if (op is .Convert) && !given_target { return .Err("script_convert needs -t LANG") }
+    if variant && (op is .Normalize) && lang != "ur" { return .Err("--keep-marks is for Urdu") }
+    if lang == "ur" {
+        if has_any(o) { return .Err("Urdu takes only --keep-marks") }
+        op = match op {
+            .Tokenize => .TokenizeUrdu,
+            .Normalize => .NormalizeUrdu,
+            .SentenceSplit => .SplitUrdu,
+            .Detokenize => .Detokenize,
+            .Count => .Count,
+            _ => return .Err("Urdu has normalize, tokenize, detokenize, sentence_split and wc only"),
+        }
+        lang = "hi"
+    }
+    if (op is .Count) || (op is .Detokenize) { lang = "hi" }
+    let .Some(from) = script_of(lang) else { return .Err("give a language with -l: hi mr sa kK ne sd bn as pa gu or ta te kn ml si") }
+    let .Some(to) = script_of(target) else { return .Err("unknown target language $target") }
+    if op is .Unify {
+        match mode {
+            "naive" => op = .Convert,
+            "basic" => {},
+            "aggressive" => {
+                // the library knows no aggressive rules for Sinhala
+                if !from.known { return .Err("the aggressive mode has no rules for $lang") }
+                o = aggressive(from)
+            },
+            _ => return .Err("-m is naive, basic or aggressive"),
+        }
+        // nor any basic ones: it only converts
+        if !from.known { op = .Convert }
+    }
+    let rest: Option<Script> = if has_any(o) { .Some(after_options(from, o)) } else { .None }
+    .Ok(Request {
+        job: Job { op, from: move from, to: move to, rest: move rest, options: o, model: .None, variant, newer },
+        input: if paths.len() > 0 { paths[0].clone() } else { "-" },
+        output: if paths.len() > 1 { paths[1].clone() } else { "-" },
+        models,
+    })
+}
+
+priv fn sum_at(d: [u8], i: u64) -> u64 {
+    let w: u64 = 0
+    for k in 0..8u64 { w |= d[i + k].to_u64() << (k * 8).to_u8() }
+    w
+}
+
+/// The whole of `src` as one text, its lines joined with spaces; `.None` if it isn't UTF-8.
+priv fn one_text(src: Option<std.os.Fd>) -> Option<std.bytes.Bytes> needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    let data = whole(src)?
+    plain_newlines(mut data)
+    let ranges = cut(data.view_of())
+    let d = data.view_of()
+    let good = std.tasks.par_map_dynamic(ranges.view_of(), 1, |r: (u64, u64)| -> bool { !(try std.bytes.validate_utf8(d[r.0..r.1])).is_err() })
+    for g in good { if !g { return .None } }
+    let (a, z) = joined_lines(mut data)
+    data.truncate(z)
+    data.consume(a)
+    .Some(move data)
+}
+
+/// Splits one text on every core. Parts end where nothing before them matters to what follows.
+priv fn split_all(job: Job, d: [u8]) -> Vec<std.bytes.Bytes> needs { std.tasks.Tasks } {
+    let dandas = has_dandas(d, job.from)
+    let starts: Vec<u64> = []
+    let at: u64 = 0
+    while at < d.len() {
+        starts.push(at)
+        at += PIECE
+    }
+    let cuts = std.tasks.par_map_dynamic(starts.view_of(), 1, |p: u64| -> u64 {
+        if p == 0 { 0 } else { safe_cut(d, p, job.from, job.to, dandas, job.newer) }
+    })
+    cuts.push(d.len())
+    let parts: Vec<(u64, u64)> = []
+    for i in 1..cuts.len() { if cuts[i] > cuts[i - 1] { parts.push((cuts[i - 1], cuts[i])) } }
+    std.tasks.par_map_dynamic(parts.view_of(), 1, |p: (u64, u64)| -> std.bytes.Bytes {
+        let out = std.bytes.Bytes.with_capacity(p.1 - p.0 + (p.1 - p.0) / 8 + 64)
+        split_part(d, p.0, p.1, mut out, job.from, job.to, dandas, job.newer)
+        out
+    })
+}
+
+priv fn run(job: Job, input: str, output: str) -> bool needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    let src = open(input, "/dev/stdin", .Read)?
+    defer close(move src)
+    if (job.op is .SentenceSplit) || (job.op is .SplitUrdu) {
+        let .Some(data) = one_text(src)? else { return false }
+        let dst = open(output, "/dev/stdout", .Truncate)?
+        defer close(move dst)
+        let parts: Vec<std.bytes.Bytes> = if job.op is .SentenceSplit { split_all(job, data.view_of()) } else { [run_piece(job, data.view_of())] }
+        for p in parts { send(dst, p.view_of())? }
+        return true
+    }
+    if job.op is .Count {
+        let data = whole(src)?
+        plain_newlines(mut data)
+        let dst = open(output, "/dev/stdout", .Truncate)?
+        defer close(move dst)
+        let .Some(parts) = run_batch(job, data.view_of(), false) else { return false }
+        let lines: u64 = 0
+        let words: u64 = 0
+        let chars: u64 = 0
+        for p in parts {
+            lines += sum_at(p.view_of(), 0)
+            words += sum_at(p.view_of(), 8)
+            chars += sum_at(p.view_of(), 16)
+        }
+        send(dst, std.bytes.of_str("$lines $words $chars\n").view_of())?
+        return true
+    }
+    let dst = open(output, "/dev/stdout", .Truncate)?
+    defer close(move dst)
+    if src is .Some(fd) {
+        let st = std.sys.Fs.stat_fd(fd)?
+        if (st.kind is .File) && st.len > 0 { return pump_file(job, fd, st.len, dst)? }
+    }
+    pump(job, src, dst)?
+}
+
+/// The packed word-part model for the job's language.
+priv fn load_model(dir: str, s: Script) -> Option<Model> needs { std.sys.Fs, std.sys.Stdio } {
+    let lang = s.lang.clone()
+    let data = try {
+        let fd = Option<std.os.Fd>.Some(std.sys.Fs.open("$dir/$lang.tezm", .Read)?)
+        defer close(move fd)
+        whole(fd)?
+    } catch { std.sys.IoError { .. } => return .None }
+    model_of(data.view_of(), s.lead)
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() == 0 || args[0] == "-h" || args[0] == "--help" {
+            std.sys.Stdio.eprintln(USAGE)
+            return if args.len() == 0 { 2 } else { 0 }
+        }
+        let r = match parse(args) {
+            .Ok(r) => move r,
+            .Err(why) => {
+                std.sys.Stdio.eprintln("tez: $why (tez --help lists everything)")
+                return 2
+            },
+        }
+        let input = r.input.clone()
+        if input == r.output && input != "-" {
+            std.sys.Stdio.eprintln("tez: input and output are the same file")
+            return 2
+        }
+        if r.job.op is .Morph {
+            r.job.model = load_model(r.models, r.job.from)
+            if r.job.model is .None {
+                let dir = r.models.clone()
+                let lang = r.job.from.lang.clone()
+                std.sys.Stdio.eprintln("tez: no word model for $lang in $dir (there are models for hi bn gu kK kn ml mr pa sa ta te)")
+                return 1
+            }
+        }
+        let ok = try { run(r.job, input, r.output)? } catch {
+            std.sys.IoError { kind, path, .. } => {
+                std.sys.Stdio.eprintln("tez: $path: $kind")
+                return 1
+            },
+        }
+        if !ok {
+            std.sys.Stdio.eprintln("tez: $input is not valid UTF-8")
+            return 1
+        }
+        0
+    }
+}

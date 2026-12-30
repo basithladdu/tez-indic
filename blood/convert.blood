@@ -1,0 +1,78 @@
+/// `UnicodeIndicTransliterator.transliterate`: the same letter in another script's block.
+namespace tez
+
+/// Where letter `low` lands, before the block changes. Tamil has fewer consonants.
+priv fn landing(low: u8, to_tamil: bool) -> u8 {
+    if !to_tamil { return low }
+    if low >= 0x15 && low <= 0x28 && low != 0x1C {
+        let place = (low - 0x15) % 5
+        if place != 0 && place != 4 { return low - place }
+    }
+    if low >= 0x2B && low <= 0x2D { return 0x2A }
+    if low == 0x36 { 0x37 } else { low }
+}
+
+pub fn convert_into(d: [u8], mut out: std.bytes.Bytes, from: Script, to: Script) {
+    // Sinhala has no letter-by-letter match, so the library goes by way of Devanagari
+    let from_sinhala = !from.known
+    let to_sinhala = !to.known
+    let lead = if from_sinhala { 0xA4 } else { from.lead }
+    let target = if to_sinhala { 0xA4 } else { to.lead }
+    // `source[x]` is what letter `x` of the source block becomes: second byte, then third
+    let second: [u8; 128] = [0u8; 128]
+    let third: [u8; 128] = [0u8; 128]
+    for i in 0..128u64 {
+        let own = i.to_u8()
+        let low = own
+        let b: u8 = from.lead
+        if from_sinhala {
+            let h = FROM_SINHALA[i]
+            if h != 255 { low = h; b = 0xA4 }
+        }
+        if b == lead && low < 0x70 && !(lead == 0xA4 && (low == 0x64 || low == 0x65)) {
+            low = landing(low, to.tamil)
+            b = target
+        }
+        if to_sinhala && b == 0xA4 {
+            let h = TO_SINHALA[low.to_u64()]
+            if h != 255 { low = h; b = 0xB6 }
+        }
+        second[i] = b + (low >> 6)
+        third[i] = 0x80 | (low & 0x3F)
+    }
+    let n = d.len()
+    let base = out.len()
+    out.push_bytes(d)
+    let dst = out.slice_mut(base, base + n)
+    let i: u64 = 0
+    while i + 2 < n {
+        if d[i] != 0xE0 { i += 1; continue }
+        let b1 = d[i + 1]
+        let at = (((b1 & 1) << 6) | (d[i + 2] & 0x3F)).to_u64()
+        if (b1 & 0xFE) == from.lead {
+            dst[i + 1] = second[at]
+            dst[i + 2] = third[at]
+        } else if from_sinhala && (b1 & 0xFE) == 0xA4 {
+            // Devanagari already in Sinhala text gets the second step as well
+            let low = at.to_u8()
+            let b: u8 = 0xA4
+            if low < 0x70 && low != 0x64 && low != 0x65 {
+                low = landing(low, to.tamil)
+                b = target
+            }
+            if to_sinhala {
+                let h = TO_SINHALA[low.to_u64()]
+                if h != 255 { low = h; b = 0xB6 }
+            }
+            dst[i + 1] = b + (low >> 6)
+            dst[i + 2] = 0x80 | (low & 0x3F)
+        } else if to_sinhala && (b1 & 0xFE) == 0xA4 {
+            let h = TO_SINHALA[at]
+            if h != 255 {
+                dst[i + 1] = 0xB6 + (h >> 6)
+                dst[i + 2] = 0x80 | (h & 0x3F)
+            }
+        }
+        i += 3
+    }
+}

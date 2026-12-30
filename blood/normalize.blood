@@ -1,0 +1,244 @@
+/// The library runs 20 to 40 whole-line replacements one after another. This does the same in one
+/// pass: untouched stretches are copied as blocks, and a rule that needs the letter before it
+/// looks at the end of the output.
+namespace tez
+
+/// Appends `s`'s letter number `low` (0 to 127) as UTF-8.
+@inline
+priv fn push_letter(mut out: std.bytes.Bytes, s: Script, low: u8) {
+    out.push_byte(0xE0)
+    out.push_byte(s.lead + (low >> 6))
+    out.push_byte(0x80 | (low & 0x3F))
+}
+
+/// The low seven bits of the letter of `s` that ends at `end`, or 255 if none does.
+@inline
+priv fn letter_before(d: [u8], end: u64, s: Script) -> u8 {
+    if end < 3 { return 255 }
+    let b1 = d[end - 2]
+    if d[end - 3] != 0xE0 || (b1 & 0xFE) != s.lead { return 255 }
+    ((b1 & 1) << 6) | (d[end - 1] & 0x3F)
+}
+
+priv fn join_of(s: Script, first: u8, second: u8) -> u8 {
+    for p in s.pairs {
+        if p.first == first && p.second == second { return p.joined }
+    }
+    255
+}
+
+/// An apostrophe, or the closing half of `''`, which the library turns into one `"`.
+priv fn push_quote(mut out: std.bytes.Bytes, start: u64) {
+    let n = out.len()
+    if n > start && out.byte(n - 1) == '\'' {
+        out.truncate(n - 1)
+        out.push_byte('"')
+    } else {
+        out.push_byte('\'')
+    }
+}
+
+/// The new-style Malayalam chillu for a consonant, or 255.
+priv fn chillu_of(low: u8) -> u8 {
+    match low {
+        0x23 => 0x7A,
+        0x28 => 0x7B,
+        0x30 => 0x7C,
+        0x32 => 0x7D,
+        0x33 => 0x7E,
+        0x15 => 0x7F,
+        _ => 255,
+    }
+}
+
+/// Which last bytes of the script's letters need a rule, as two nibble tables: bit `h` of
+/// `lower[n]` stands for the last byte `0x80 | h << 4 | n` after `lead`, `upper` after `lead + 1`.
+priv struct Skip {
+    lower: simd<u8, 32>,
+    upper: simd<u8, 32>,
+}
+
+priv fn skip_of(s: Script) -> Skip {
+    let lo: [u8; 32] = [0u8; 32]
+    let hi: [u8; 32] = [0u8; 32]
+    for low in 0..128u64 {
+        if s.kind[low] == PLAIN { continue }
+        let bit: u8 = 1u8 << ((low >> 4) & 3).to_u8()
+        // the table is looked up in 16-byte halves, so both halves hold the same thing
+        for half in 0..2u64 {
+            let at = half * 16 + (low & 15)
+            if low < 64 { lo[at] |= bit } else { hi[at] |= bit }
+        }
+    }
+    Skip { lower: std.simd.u8x32.from_array(lo), upper: std.simd.u8x32.from_array(hi) }
+}
+
+/// The first position from `i` on where a rule might apply, 32 bytes at a time. It may stop early
+/// (near the end of `d`) but never passes one. `i` must be where a character starts; so is the
+/// answer.
+@inline
+priv fn skip_plain(d: [u8], from: u64, s: Script, t: Skip) -> u64 {
+    let i = from
+    let n = d.len()
+    let quote = std.simd.u8x32.splat('\'')
+    let pipe = std.simd.u8x32.splat('|')
+    let colon = std.simd.u8x32.splat(':')
+    let c2 = std.simd.u8x32.splat(0xC2)
+    let e2 = std.simd.u8x32.splat(0xE2)
+    let ef = std.simd.u8x32.splat(0xEF)
+    let e0 = std.simd.u8x32.splat(0xE0)
+    let lead = std.simd.u8x32.splat(s.lead)
+    let next = std.simd.u8x32.splat(s.lead + 1)
+    let nibble = std.simd.u8x32.splat(15)
+    let three = std.simd.u8x32.splat(3)
+    let zero = std.simd.u8x32.splat(0)
+    let bits: [u8; 32] = [1, 2, 4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let bit_of = std.simd.u8x32.from_array(bits)
+    while i + 34 <= n {
+        let v = std.simd.u8x32.load_slice(d, i)
+        // the same bytes one and two places on: a letter is judged where it starts
+        let v1 = std.simd.u8x32.load_slice(d, i + 1)
+        let v2 = std.simd.u8x32.load_slice(d, i + 2)
+        let low = v2 & nibble
+        let bit = std.simd.u8x32.swizzle(bit_of, (v2 >> 4) & three)
+        let hit_lower = (v1 == lead) & ((std.simd.u8x32.swizzle(t.lower, low) & bit) != zero)
+        let hit_upper = (v1 == next) & ((std.simd.u8x32.swizzle(t.upper, low) & bit) != zero)
+        let letter = (v == e0) & (hit_lower | hit_upper)
+        let mark = (v == quote) | (v == pipe) | (v == colon) | (v == c2) | (v == e2) | (v == ef)
+        let m = (letter | mark).bitmask()
+        if m != 0 { return i + m.trailing_zeros().to_u64() }
+        i += 32
+        // back to where a character starts
+        while (d[i] & 0xC0) == 0x80 { i -= 1 }
+    }
+    i
+}
+
+/// `normalize(line)` for every line of `d`, appended to `out`. `d` must be valid UTF-8.
+pub fn normalize_into(d: [u8], mut out: std.bytes.Bytes, s: Script) {
+    let n = d.len()
+    let start = out.len()
+    let i: u64 = 0
+    let kept: u64 = 0
+    // Where the last colon-turned-visarga ended: the library's next match can't begin inside it.
+    let after_colon: u64 = std.u64.MAX
+    let skip = skip_of(s)
+    while i < n {
+        i = skip_plain(d, i, s, skip)
+        let b = d[i]
+        if b == 0xE0 {
+            let b1 = d[i + 1]
+            if (b1 & 0xFE) != s.lead { i += 3; continue }
+            let low = ((b1 & 1) << 6) | (d[i + 2] & 0x3F)
+            let kind = s.kind[low.to_u64()]
+            if kind == PLAIN { i += 3; continue }
+            out.push_bytes(d[kept..i])
+            if kind == SPLIT_NUKTA {
+                push_letter(mut out, s, s.arg[low.to_u64()])
+                push_letter(mut out, s, 0x3C)
+            } else if kind == SWAP {
+                push_letter(mut out, s, s.arg[low.to_u64()])
+            } else if kind == DANDA {
+                out.push_bytes(b"\xe0\xa5\xa4")
+            } else if kind == DOUBLE_DANDA {
+                out.push_bytes(b"\xe0\xa5\xa5")
+            } else {
+                let first = if kind == JOINS_RAW {
+                    letter_before(d, i, s)
+                } else if out.len() >= start + 3 && out.len() != after_colon {
+                    letter_before(out.view_of(), out.len(), s)
+                } else {
+                    255
+                }
+                let joined = if first == 255 { 255 } else { join_of(s, first, low) }
+                if joined != 255 {
+                    out.truncate(out.len() - 3)
+                    push_letter(mut out, s, joined)
+                } else if s.lone != 0 && low == 0x57 {
+                    push_letter(mut out, s, s.lone)
+                } else {
+                    push_letter(mut out, s, low)
+                }
+            }
+            i += 3
+            kept = i
+        } else if b < 0x80 {
+            if b == '\'' && s.quotes {
+                out.push_bytes(d[kept..i])
+                push_quote(mut out, start)
+                i += 1
+                kept = i
+            } else if b == '|' && s.pipe {
+                out.push_bytes(d[kept..i])
+                out.push_bytes(b"\xe0\xa5\xa4")
+                i += 1
+                kept = i
+            } else if b == ':' && s.known {
+                out.push_bytes(d[kept..i])
+                if out.len() != after_colon && out.len() >= start + 3 && letter_before(out.view_of(), out.len(), s) != 255 {
+                    push_letter(mut out, s, 0x03)
+                    after_colon = out.len()
+                } else {
+                    out.push_byte(':')
+                }
+                i += 1
+                kept = i
+            } else {
+                i += 1
+            }
+        } else if b == 0xE2 {
+            let b1 = d[i + 1]
+            let b2 = d[i + 2]
+            let hit = (b1 == 0x80 && ((b2 >= 0x8B && b2 <= 0x8D) || (b2 >= 0x93 && b2 <= 0x94) || (b2 >= 0x98 && b2 <= 0x9A) || (b2 >= 0x9C && b2 <= 0x9E) || b2 == 0xA6)) || (b1 == 0x81 && b2 == 0xA0)
+            if hit {
+                out.push_bytes(d[kept..i])
+                if b1 == 0x80 {
+                    match b2 {
+                        0x8B => out.push_byte(' '),
+                        0x93 => out.push_byte('-'),
+                        0x94 => out.push_bytes(b" - "),
+                        0x98 | 0x99 | 0x9A => push_quote(mut out, start),
+                        0x9C | 0x9D | 0x9E => out.push_byte('"'),
+                        0xA6 => out.push_bytes(b"..."),
+                        0x8D => {
+                            // consonant + virama + joiner is an old-style chillu
+                            if s.malayalam && letter_before(d, i, s) == 0x4D {
+                                let c = chillu_of(letter_before(d, i - 3, s))
+                                if c != 255 {
+                                    out.truncate(out.len() - 6)
+                                    push_letter(mut out, s, c)
+                                }
+                            }
+                        },
+                        _ => {},
+                    }
+                }
+                kept = i + 3
+            }
+            i += 3
+        } else if b == 0xC2 {
+            let b1 = d[i + 1]
+            if b1 == 0xA0 || b1 == 0xAD || b1 == 0xB4 {
+                out.push_bytes(d[kept..i])
+                if b1 == 0xA0 { out.push_byte(' ') } else if b1 == 0xB4 { push_quote(mut out, start) }
+                kept = i + 2
+            }
+            i += 2
+        } else if b == 0xEF {
+            let b1 = d[i + 1]
+            let b2 = d[i + 2]
+            if (b1 == 0xBB && b2 == 0xBF) || (b1 == 0xBF && b2 == 0xBE) {
+                out.push_bytes(d[kept..i])
+                kept = i + 3
+            }
+            i += 3
+        } else if b < 0xE0 {
+            i += 2
+        } else if b < 0xF0 {
+            i += 3
+        } else {
+            i += 4
+        }
+    }
+    out.push_bytes(d[kept..n])
+}

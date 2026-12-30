@@ -1,0 +1,108 @@
+/// `orthographic_syllabify` over every word of every line, as the library's command line runs it.
+/// With `simple`, `orthographic_simple_syllabify` instead.
+/// The library looks each letter up in a pandas table; here it is one byte in a 128-byte array.
+namespace tez
+
+/// Bytes in the UTF-8 character that starts with `b`.
+@inline
+priv fn char_len(b: u8) -> u64 {
+    if b < 0x80 { 1 } else if b < 0xE0 { 2 } else if b < 0xF0 { 3 } else { 4 }
+}
+
+/// Bytes in the whitespace character at `i` (what Python's `str.strip` removes), or 0.
+priv fn blank_at(d: [u8], i: u64) -> u64 {
+    let b = d[i]
+    if b < 0x80 { return if b == ' ' || (b >= 9 && b <= 13) || (b >= 28 && b <= 31) { 1 } else { 0 } }
+    if b == 0xC2 { return if d[i + 1] == 0x85 || d[i + 1] == 0xA0 { 2 } else { 0 } }
+    if b == 0xE1 { return if d[i + 1] == 0x9A && d[i + 2] == 0x80 { 3 } else { 0 } }
+    if b == 0xE3 { return if d[i + 1] == 0x80 && d[i + 2] == 0x80 { 3 } else { 0 } }
+    if b != 0xE2 { return 0 }
+    let b1 = d[i + 1]
+    let b2 = d[i + 2]
+    if b1 == 0x80 && (b2 <= 0x8A || b2 == 0xA8 || b2 == 0xA9 || b2 == 0xAF) { return 3 }
+    if b1 == 0x81 && b2 == 0x9F { 3 } else { 0 }
+}
+
+/// `d[from..to]` without whitespace at either end.
+priv fn trim(d: [u8], from: u64, to: u64) -> (u64, u64) {
+    let a = from
+    let z = to
+    while a < z {
+        let k = blank_at(d, a)
+        if k == 0 { break }
+        a += k
+    }
+    while z > a {
+        let p = z - 1
+        while p > a && (d[p] & 0xC0) == 0x80 { p -= 1 }
+        if blank_at(d, p) == 0 { break }
+        z = p
+    }
+    (a, z)
+}
+
+/// The class bits of the character at `i`; 0 for anything outside the script.
+@inline
+priv fn class_at(d: [u8], i: u64, lead: u8, classes: [u8; 128]) -> u8 {
+    if d[i] != 0xE0 { return 0 }
+    let b1 = d[i + 1]
+    if (b1 & 0xFE) != lead { return 0 }
+    classes[(((b1 & 1) << 6) | (d[i + 2] & 0x3F)).to_u64()]
+}
+
+/// Whether a syllable ends between a character of class `v` and one of class `next`, when
+/// `after` is the class that follows them (0 at the end of the word).
+@inline
+priv fn breaks(v: u8, next: u8, after: u8, simple: bool) -> bool {
+    if (next & 1) == 0 || (next & 32) != 0 { return true }
+    if (v & 1) == 0 || (v & 32) != 0 { return true }
+    if simple { return (v & 2) != 0 || ((v & 12) != 0 && (next & 20) != 0) }
+    let nasal = (next & 16) != 0
+    if (v & 2) != 0 { return !nasal || (after & 128) != 0 }
+    if (v & 12) == 0 { return false }
+    if (next & 4) != 0 { return true }
+    if (next & 2) != 0 { return (next & 64) == 0 }
+    nasal && (after & 128) != 0
+}
+
+priv fn word_into(d: [u8], from: u64, to: u64, mut out: std.bytes.Bytes, lead: u8, classes: [u8; 128], simple: bool) {
+    let (a, z) = trim(d, from, to)
+    if a >= z { return }
+    let kept = a
+    let i = a
+    let v = class_at(d, i, lead, classes)
+    let j = i + char_len(d[i])
+    let next: u8 = if j < z { class_at(d, j, lead, classes) } else { 0 }
+    while j < z {
+        let k = j + char_len(d[j])
+        let after: u8 = if k < z { class_at(d, k, lead, classes) } else { 0 }
+        if breaks(v, next, after, simple) {
+            out.push_bytes(d[kept..j])
+            out.push_byte(' ')
+            kept = j
+        }
+        v = next
+        next = after
+        j = k
+    }
+    out.push_bytes(d[kept..z])
+}
+
+pub fn syllabify_into(d: [u8], mut out: std.bytes.Bytes, s: Script, simple: bool) {
+    let classes = if s.tamil { CLASS_TAMIL } else { CLASS_ALL }
+    let n = d.len()
+    let at: u64 = 0
+    while at < n {
+        let end = std.bytes.find_byte(d, at, n, '\n')
+        let (a, z) = trim(d, at, end)
+        let w = a
+        while w < z {
+            let e = std.bytes.find_byte(d, w, z, ' ')
+            word_into(d, w, e, mut out, s.lead, classes, simple)
+            if e < z { out.push_byte(' ') }
+            w = e + 1
+        }
+        out.push_byte('\n')
+        at = end + 1
+    }
+}

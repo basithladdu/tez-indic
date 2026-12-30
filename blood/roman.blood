@@ -1,0 +1,204 @@
+/// `ItransTransliterator`: Indian scripts to ITRANS spelling and back.
+namespace tez
+
+/// Drops the last character written to the current line, if there is one.
+@inline
+priv fn pop_char(mut out: std.bytes.Bytes, line: u64) {
+    let n = out.len()
+    if n <= line { return }
+    n -= 1
+    while n > line && (out.byte(n) & 0xC0) == 0x80 { n -= 1 }
+    out.truncate(n)
+}
+
+/// `to_itrans` for every line of `d`.
+pub fn to_roman_into(d: [u8], mut out: std.bytes.Bytes, s: Script) {
+    let hindi = s.lead == 0xA4
+    let n = d.len()
+    let line = out.len()
+    let i: u64 = 0
+    while i < n {
+        let b = d[i]
+        if b != 0xE0 || (d[i + 1] & 0xFE) != s.lead {
+            // everything outside the script stays, up to the next letter or line end
+            let j = i
+            while j < n && !(d[j] == 0xE0 && (d[j + 1] & 0xFE) == s.lead) {
+                j += 1
+                if d[j - 1] == '\n' { break }
+            }
+            out.push_bytes(d[i..j])
+            if d[j - 1] == '\n' { line = out.len() }
+            i = j
+            continue
+        }
+        let low = ((d[i + 1] & 1) << 6) | (d[i + 2] & 0x3F)
+        i += 3
+        if s.malayalam && low >= 0x7A {
+            // a chillu is its consonant plus a virama, which eats the consonant's own "a"
+            out.push_bytes(roman_of(plain_of_chillu(low)))
+            pop_char(mut out, line)
+            continue
+        }
+        if low == 0x4D {
+            pop_char(mut out, line)
+            continue
+        }
+        if low >= 0x3E && low <= 0x4C { pop_char(mut out, line) }
+        out.push_bytes(roman_of(low))
+    }
+}
+
+priv fn plain_of_chillu(low: u8) -> u8 {
+    match low {
+        0x7A => 0x23,
+        0x7B => 0x28,
+        0x7C => 0x30,
+        0x7D => 0x32,
+        0x7E => 0x33,
+        _ => 0x15,
+    }
+}
+
+/// `d` with every `needle` replaced, left to right.
+priv fn swapped(d: [u8], needle: [u8], with: [u8]) -> std.bytes.Bytes {
+    let n = d.len()
+    let out = std.bytes.Bytes.with_capacity(n + n / 8 + 16)
+    let at: u64 = 0
+    while at < n {
+        let hit = std.bytes.find(d, at, n, needle)
+        out.push_bytes(d[at..hit])
+        if hit >= n { break }
+        out.push_bytes(with)
+        at = hit + needle.len()
+    }
+    out
+}
+
+/// The library's list of alternative spellings, applied in its order (later rules see what the
+/// earlier ones wrote, so `L^i` turns into `ld^i` here as it does there).
+priv fn one_spelling(d: [u8]) -> std.bytes.Bytes {
+    let a = std.bytes.Bytes.with_capacity(d.len() + d.len() / 8 + 16)
+    for b in d {
+        if b == 'A' { a.push_bytes(b"aa") } else if b == 'I' { a.push_bytes(b"ii") } else if b == 'U' { a.push_bytes(b"uu") } else { a.push_byte(b) }
+    }
+    a = swapped(a.view_of(), b"RRi", b"R^i")
+    a = swapped(a.view_of(), b"LLi", b"L^i")
+    let c = std.bytes.Bytes.with_capacity(a.len() + a.len() / 8 + 16)
+    for b in a.view_of() {
+        if b == 'L' { c.push_bytes(b"ld") } else if b == 'w' { c.push_byte('v') } else if b == 'x' { c.push_bytes(b"kSh") } else { c.push_byte(b) }
+    }
+    c = swapped(c.view_of(), b"gj", b"j~n")
+    c = swapped(c.view_of(), b"dny", b"j~n")
+    c = swapped(c.view_of(), b".n", b".m")
+    swapped(c.view_of(), b"M", b".m")
+}
+
+/// Spellings by first byte: where each byte's run starts in `ROMAN`, which is sorted by length
+/// within the byte.
+priv struct Speller {
+    /// Letters for each spelling, looked up by a hash of its bytes; 255 for none.
+    first: [u8; 1024],
+    second: [u8; 1024],
+    key: [u32; 1024],
+}
+
+@inline
+@overflow(wrap)
+priv fn slot_of(key: u32) -> u64 { ((key * 2654435761) >> 22).to_u64() }
+
+priv fn speller() -> Speller {
+    let s = Speller { first: [255u8; 1024], second: [255u8; 1024], key: [0u32; 1024] }
+    for r in ROMAN {
+        let at = slot_of(r.0)
+        while s.key[at] != 0 { at = (at + 1) & 1023 }
+        s.key[at] = r.0
+        s.first[at] = r.1
+        s.second[at] = r.2
+    }
+    s
+}
+
+@inline
+priv fn find_spelling(s: Speller, key: u32) -> u64 {
+    let at = slot_of(key)
+    while s.key[at] != 0 {
+        if s.key[at] == key { return at }
+        at = (at + 1) & 1023
+    }
+    1024
+}
+
+/// Writes letter `low`. `raw` is the letter before it as the library's own list holds it, 255 for
+/// any other character. A virama gives way to a vowel sign, a nukta or the inherent "a".
+@inline
+priv fn put(mut out: std.bytes.Bytes, s: Script, low: u8, raw: u8) {
+    if raw == 0x4D && ((low >= 0x3E && low <= 0x4C) || low == 0x3C || low == 0x7F) { out.truncate(out.len() - 3) }
+    // 0x7F stands for the inherent vowel, which has no sign
+    if low != 0x7F { push_letter(mut out, s, low) }
+}
+
+/// `from_itrans` for every line of `text`.
+pub fn from_roman_into(text: [u8], mut out: std.bytes.Bytes, s: Script) {
+    let plain = one_spelling(text)
+    let d = plain.view_of()
+    let t = speller()
+    let n = d.len()
+    let raw: u8 = 255
+    let i: u64 = 0
+    while i < n {
+        let b = d[i]
+        if b < 0x80 {
+            // the longest spelling wins; none is over three characters
+            let key = b.to_u32()
+            let best = find_spelling(t, key)
+            let len: u64 = 1
+            if i + 1 < n && d[i + 1] < 0x80 {
+                key = (key << 8) | d[i + 1].to_u32()
+                let two = find_spelling(t, key)
+                if two < 1024 { best = two; len = 2 }
+                if i + 2 < n && d[i + 2] < 0x80 {
+                    let three = find_spelling(t, (key << 8) | d[i + 2].to_u32())
+                    if three < 1024 { best = three; len = 3 }
+                }
+            }
+            if best >= 1024 {
+                out.push_byte(b)
+                // a new line starts afresh, and so does any other mark
+                raw = 255
+                i += 1
+                continue
+            }
+            let one = t.first[best]
+            let two = t.second[best]
+            if two != 255 && one >= 0x04 && one <= 0x14 {
+                // a vowel: its sign after a virama, else the letter
+                let low = if raw == 0x4D { two } else { one }
+                put(mut out, s, low, raw)
+                raw = low
+            } else {
+                put(mut out, s, one, raw)
+                raw = one
+                if two != 255 {
+                    put(mut out, s, two, raw)
+                    raw = two
+                }
+            }
+            i += len
+            continue
+        }
+        if b == 0xE0 {
+            let lead = d[i + 1] & 0xFE
+            let low = ((d[i + 1] & 1) << 6) | (d[i + 2] & 0x3F)
+            if lead == s.lead || (lead == 0xA4 && ROMAN_KEEPS[low.to_u64()] != 0) {
+                put(mut out, s, low, raw)
+                raw = low
+                i += 3
+                continue
+            }
+        }
+        let j = i + char_len(b)
+        out.push_bytes(d[i..j])
+        raw = 255
+        i = j
+    }
+}

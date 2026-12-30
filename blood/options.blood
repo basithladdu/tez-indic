@@ -1,0 +1,353 @@
+/// The normaliser's options. The library runs them before the script's own rules, so this first
+/// pass over the letters leaves text that `normalize_into` then finishes with a trimmed table.
+namespace tez
+
+@derive(Copy)
+pub enum Nasals {
+    Keep,
+    AnusvaraStrict,
+    AnusvaraRelaxed,
+    Consonants,
+}
+
+@derive(Copy)
+pub struct Options {
+    remove_nuktas: bool,
+    nasals: Nasals,
+    chandras: bool,
+    vowel_ending: bool,
+    addak: bool,
+    tippi: bool,
+    vowel_bases: bool,
+    remap_wa: bool,
+    remap_assamese: bool,
+    chillus: bool,
+    geminated_t: bool,
+}
+
+pub fn no_options() -> Options {
+    Options {
+        remove_nuktas: false, nasals: .Keep, chandras: false, vowel_ending: false, addak: false, tippi: false,
+        vowel_bases: false, remap_wa: false, remap_assamese: false, chillus: false, geminated_t: false,
+    }
+}
+
+pub fn has_any(o: Options) -> bool {
+    o.remove_nuktas || !(o.nasals is .Keep) || o.chandras || o.vowel_ending || o.addak || o.tippi || o.vowel_bases || o.remap_wa || o.remap_assamese || o.chillus || o.geminated_t
+}
+
+/// What script unification asks for in its `aggressive` mode.
+pub fn aggressive(s: Script) -> Options {
+    let o = no_options()
+    o.remove_nuktas = true
+    o.nasals = .AnusvaraRelaxed
+    o.chandras = true
+    o.vowel_ending = true
+    match s.lead {
+        0xA8 => { o.addak = true; o.tippi = true; o.vowel_bases = true },
+        0xAC => o.remap_wa = true,
+        0xB4 => { o.chillus = true; o.geminated_t = true },
+        _ => {},
+    }
+    if s.lang == "as" { o.remap_assamese = true }
+    o
+}
+
+/// The script's table for what is left to do after `prepare`: its first-stage joins are done, and
+/// with nuktas gone a letter is just swapped.
+pub fn after_options(s: Script, o: Options) -> Script {
+    let t = blank(s.lang, s.lead)
+    t.known = s.known
+    t.pipe = s.pipe
+    t.tamil = s.tamil
+    t.lone = s.lone
+    t.quotes = false
+    for i in 0..128u64 {
+        let k = s.kind[i]
+        t.kind[i] = if k == JOINS_RAW { PLAIN } else if k == SPLIT_NUKTA && o.remove_nuktas { SWAP } else { k }
+        t.arg[i] = s.arg[i]
+    }
+    for p in s.pairs {
+        // Oriya's three independent vowels join before the nuktas go, so `prepare` has them
+        if s.lead == 0xAC && p.first < 0x20 { continue }
+        t.pairs.push(p)
+    }
+    if o.remap_wa { set(mut t, 0x71, SWAP, 0x2C) }
+    if o.remap_assamese && s.lang == "as" {
+        set(mut t, 0x70, SWAP, 0x30)
+        set(mut t, 0x71, SWAP, 0x2C)
+    }
+    t
+}
+
+priv const NEWLINE: u32 = 10
+priv const SPACE: u32 = 32
+
+priv fn decode(d: [u8]) -> Vec<u32> {
+    let v: Vec<u32> = Vec.with_capacity(d.len() / 2 + 8)
+    let n = d.len()
+    let i: u64 = 0
+    while i < n {
+        let b = d[i].to_u32()
+        if b < 0x80 {
+            v.push(b)
+            i += 1
+        } else if b < 0xE0 {
+            v.push(((b & 31) << 6) | (d[i + 1].to_u32() & 63))
+            i += 2
+        } else if b < 0xF0 {
+            v.push(((b & 15) << 12) | ((d[i + 1].to_u32() & 63) << 6) | (d[i + 2].to_u32() & 63))
+            i += 3
+        } else {
+            v.push(((b & 7) << 18) | ((d[i + 1].to_u32() & 63) << 12) | ((d[i + 2].to_u32() & 63) << 6) | (d[i + 3].to_u32() & 63))
+            i += 4
+        }
+    }
+    v
+}
+
+priv fn encode(v: Vec<u32>, mut out: std.bytes.Bytes) {
+    for c in v {
+        if c < 0x80 {
+            out.push_byte(c.to_u8())
+        } else if c < 0x800 {
+            out.push_byte((0xC0 | (c >> 6)).to_u8())
+            out.push_byte((0x80 | (c & 63)).to_u8())
+        } else if c < 0x10000 {
+            out.push_byte((0xE0 | (c >> 12)).to_u8())
+            out.push_byte((0x80 | ((c >> 6) & 63)).to_u8())
+            out.push_byte((0x80 | (c & 63)).to_u8())
+        } else {
+            out.push_byte((0xF0 | (c >> 18)).to_u8())
+            out.push_byte((0x80 | ((c >> 12) & 63)).to_u8())
+            out.push_byte((0x80 | ((c >> 6) & 63)).to_u8())
+            out.push_byte((0x80 | (c & 63)).to_u8())
+        }
+    }
+}
+
+/// The nasal that belongs to consonant `low`'s row, or 0.
+@inline
+priv fn nasal_of(low: u32) -> u32 {
+    if low >= 0x15 && low <= 0x18 { return 0x19 }
+    if low >= 0x1A && low <= 0x1D { return 0x1E }
+    if low >= 0x1F && low <= 0x22 { return 0x23 }
+    if low >= 0x24 && low <= 0x27 { return 0x28 }
+    if low >= 0x2A && low <= 0x2D { 0x2E } else { 0 }
+}
+
+@inline
+priv fn is_nasal(low: u32) -> bool { low == 0x19 || low == 0x1E || low == 0x23 || low == 0x28 || low == 0x29 || low == 0x2E }
+
+/// Rules that come before the common clean-up: Gurmukhi's and Malayalam's.
+priv fn before_cleaning(v: Vec<u32>, s: Script, o: Options, base: u32) -> Vec<u32> {
+    if s.lead != 0xA8 && s.lead != 0xB4 { return v.clone() }
+    let n = v.len()
+    let a: Vec<u32> = Vec.with_capacity(n + n / 16 + 8)
+    let i: u64 = 0
+    if s.lead == 0xB4 {
+        while i < n {
+            let c = v[i]
+            if i + 2 < n && v[i + 1] == base + 0x4D && v[i + 2] == 0x200D && c >= base && c < base + 0x80 {
+                let k = chillu_of((c - base).to_u8())
+                if k != 255 {
+                    a.push(base + k.to_u32())
+                    i += 3
+                    continue
+                }
+            }
+            a.push(c)
+            i += 1
+        }
+        if !o.chillus { return a }
+        let b: Vec<u32> = Vec.with_capacity(a.len() + a.len() / 16 + 8)
+        for c in a {
+            if c >= base + 0x7A && c <= base + 0x7F {
+                b.push(base + plain_of_chillu((c - base).to_u8()).to_u32())
+                b.push(base + 0x4D)
+            } else {
+                b.push(c)
+            }
+        }
+        return b
+    }
+    while i < n {
+        let c = v[i]
+        if o.addak && c == base + 0x71 && i + 1 < n && v[i + 1] != NEWLINE {
+            a.push(v[i + 1])
+            a.push(base + 0x4D)
+            a.push(v[i + 1])
+            i += 2
+            continue
+        }
+        a.push(c)
+        i += 1
+    }
+    let b: Vec<u32> = Vec.with_capacity(a.len())
+    let m = a.len()
+    i = 0
+    while i < m {
+        let c = a[i]
+        if o.tippi && c == base + 0x70 { c = base + 2 }
+        if i + 1 < m && (c == base + 5 || c == base + 0x72 || c == base + 0x73) && a[i + 1] >= base && a[i + 1] < base + 0x80 {
+            let j = join_of(s, (c - base).to_u8(), (a[i + 1] - base).to_u8())
+            if j != 255 {
+                b.push(base + j.to_u32())
+                i += 2
+                continue
+            }
+        }
+        if o.vowel_bases {
+            if c == base + 0x72 { c = base + 7 } else if c == base + 0x73 { c = base + 9 }
+        }
+        b.push(c)
+        i += 1
+    }
+    b
+}
+
+/// The clean-up every script shares.
+priv fn cleaned(v: Vec<u32>) -> Vec<u32> {
+    let a: Vec<u32> = Vec.with_capacity(v.len() + v.len() / 16 + 8)
+    for c in v {
+        if c < 0xA0 && c != 39 { a.push(c); continue }
+        match c {
+            0xFEFF | 0xFFFE | 0x2060 | 0xAD | 0x200C | 0x200D => {},
+            0x200B | 0xA0 => a.push(SPACE),
+            0x201E | 0x201C | 0x201D => a.push(34),
+            0x2013 => a.push(45),
+            0x2014 => { a.push(SPACE); a.push(45); a.push(SPACE) },
+            0x2026 => { a.push(46); a.push(46); a.push(46) },
+            0xB4 | 0x2018 | 0x201A | 0x2019 | 39 => {
+                let n = a.len()
+                if n > 0 && a[n - 1] == 39 { a[n - 1] = 34 } else { a.push(39) }
+            },
+            _ => a.push(c),
+        }
+    }
+    a
+}
+
+/// Chandra vowels, nasals and word endings.
+priv fn respelled(v: Vec<u32>, s: Script, o: Options, base: u32) -> Vec<u32> {
+    let a: Vec<u32> = Vec.with_capacity(v.len())
+    for c in v {
+        if o.chandras {
+            if c == base + 0x0D || c == base + 0x11 || c == base + 0x45 || c == base + 0x49 { a.push(c + 2); continue }
+            if c == base || c == base + 1 { a.push(base + 2); continue }
+        }
+        a.push(c)
+    }
+    if !(o.nasals is .Keep) {
+        let b: Vec<u32> = Vec.with_capacity(a.len() + a.len() / 8 + 8)
+        let n = a.len()
+        let i: u64 = 0
+        while i < n {
+            let c = a[i]
+            let low = if c >= base && c < base + 0x80 { c - base } else { 0xFF }
+            match o.nasals {
+                .Consonants => {
+                    let next = if i + 1 < n && a[i + 1] >= base { a[i + 1] - base } else { 0xFF }
+                    let nasal = if low == 2 { nasal_of(next) } else { 0 }
+                    if nasal != 0 {
+                        b.push(base + nasal)
+                        b.push(base + 0x4D)
+                        b.push(a[i + 1])
+                        i += 2
+                        continue
+                    }
+                },
+                .AnusvaraRelaxed => {
+                    // the library's pattern lists the nasals with commas, so a comma counts as one
+                    if i + 1 < n && a[i + 1] == base + 0x4D && (is_nasal(low) || c == 44) {
+                        b.push(base + 2)
+                        i += 2
+                        continue
+                    }
+                },
+                .AnusvaraStrict => {
+                    if i + 2 < n && a[i + 1] == base + 0x4D && is_nasal(low) && a[i + 2] >= base {
+                        let row = nasal_of(a[i + 2] - base)
+                        if row != 0 && (row == low || (row == 0x28 && low == 0x29)) {
+                            b.push(base + 2)
+                            b.push(a[i + 2])
+                            i += 3
+                            continue
+                        }
+                    }
+                },
+                .Keep => {},
+            }
+            b.push(c)
+            i += 1
+        }
+        a = move b
+    }
+    if o.vowel_ending {
+        let sign = base + if s.lead == 0xAE || s.lead == 0xB0 || s.lead == 0xB2 || s.lead == 0xB4 { 0x3E } else { 0x4D }
+        let b: Vec<u32> = Vec.with_capacity(a.len() + a.len() / 6 + 8)
+        let n = a.len()
+        for i in 0..n {
+            let c = a[i]
+            b.push(c)
+            // a word ends at a space or at the end of the text, and a line end is part of the word
+            if c >= base + 0x15 && c <= base + 0x39 && (i + 1 == n || a[i + 1] == SPACE) { b.push(sign) }
+        }
+        a = move b
+    }
+    a
+}
+
+priv const BLOCK: u64 = 1 << 14
+
+/// Everything up to the script's own table. No rule looks past a line end, so the text goes
+/// through in blocks of lines that stay in the processor's cache.
+pub fn prepare(d: [u8], mut out: std.bytes.Bytes, s: Script, o: Options) {
+    let at: u64 = 0
+    while at < d.len() {
+        let want = std.num.min(at + BLOCK, d.len())
+        let end = std.num.min(std.bytes.find_byte(d, want, d.len(), '\n') + 1, d.len())
+        prepare_block(d[at..end], mut out, s, o)
+        at = end
+    }
+}
+
+priv fn prepare_block(d: [u8], mut out: std.bytes.Bytes, s: Script, o: Options) {
+    let base = (s.lead.to_u32() & 0x3F) << 6
+    let v = decode(d)
+    v = before_cleaning(v, s, o, base)
+    v = cleaned(v)
+    v = respelled(v, s, o, base)
+    if s.lead == 0xAC {
+        // Oriya joins these before nuktas go
+        let b: Vec<u32> = Vec.with_capacity(v.len())
+        for c in v {
+            let n = b.len()
+            if n > 0 && c == base + 0x3E && b[n - 1] == base + 5 { b[n - 1] = base + 6; continue }
+            if n > 0 && c == base + 0x57 && (b[n - 1] == base + 0x0F || b[n - 1] == base + 0x13) { b[n - 1] += 1; continue }
+            b.push(c)
+        }
+        v = move b
+    }
+    let nukta = o.remove_nuktas && (s.lead == 0xA4 || s.lead == 0xA6 || s.lead == 0xA8 || s.lead == 0xAA || s.lead == 0xAC)
+    if nukta || o.geminated_t {
+        let b: Vec<u32> = Vec.with_capacity(v.len())
+        let n = v.len()
+        let i: u64 = 0
+        while i < n {
+            let c = v[i]
+            if nukta && c == base + 0x3C { i += 1; continue }
+            if o.geminated_t && i + 2 < n && c == base + 0x31 && v[i + 1] == base + 0x4D && v[i + 2] == base + 0x31 {
+                b.push(base + 0x1F)
+                b.push(base + 0x4D)
+                b.push(base + 0x1F)
+                i += 3
+                continue
+            }
+            b.push(c)
+            i += 1
+        }
+        v = move b
+    }
+    encode(v, mut out)
+}

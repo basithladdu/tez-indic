@@ -1,0 +1,133 @@
+/// `trivial_detokenize`: puts punctuation back against its words.
+namespace tez
+
+/// Closes up `10 . 5` into `10.5`, except where the line starts with it (the library doesn't).
+priv fn close_numbers(d: [u8], from: u64, to: u64, mut out: std.bytes.Bytes) {
+    let kept = from
+    let i = from
+    while i < to {
+        if d[i] < '0' || d[i] > '9' { i += 1; continue }
+        let start = i
+        while i < to && d[i] >= '0' && d[i] <= '9' { i += 1 }
+        let end = i
+        while i + 3 < to && d[i] == ' ' && (d[i + 1] == ',' || d[i + 1] == '.' || d[i + 1] == ':' || d[i + 1] == '/') && d[i + 2] == ' ' && d[i + 3] >= '0' && d[i + 3] <= '9' {
+            i += 3
+            while i < to && d[i] >= '0' && d[i] <= '9' { i += 1 }
+        }
+        if i > end && start > kept {
+            out.push_bytes(d[kept..start])
+            for b in d[start..i] { if b != ' ' { out.push_byte(b) } }
+            kept = i
+        }
+    }
+    out.push_bytes(d[kept..to])
+}
+
+@inline
+priv fn is_middle(b: u8) -> bool { b == '-' || b == '/' || b == '\\' }
+
+/// Whether the mark at `i` sits against the word before it.
+@inline
+priv fn is_closing(d: [u8], i: u64) -> bool {
+    match d[i] {
+        '!' | '%' | ')' | ']' | '}' | ',' | '.' | ':' | ';' | '>' | '?' => true,
+        0xE0 => d[i + 1] == 0xA5 && (d[i + 2] == 0xA4 || d[i + 2] == 0xA5),
+        _ => false,
+    }
+}
+
+@inline
+priv fn is_opening(b: u8) -> bool { b == '#' || b == '$' || b == '(' || b == '[' || b == '{' || b == '<' || b == '@' }
+
+/// The three spacing rules, one after another as the library runs them. `a` holds one line.
+priv fn close_marks(mut a: std.bytes.Bytes) {
+    let n = a.len()
+    let d = a.view_of()
+    let w = std.bytes.Bytes.with_capacity(n)
+    let i: u64 = 0
+    while i < n {
+        if d[i] == ' ' && i + 2 < n && d[i + 2] == ' ' && is_middle(d[i + 1]) {
+            w.push_byte(d[i + 1])
+            i += 3
+        } else {
+            w.push_byte(d[i])
+            i += 1
+        }
+    }
+    let x = std.bytes.Bytes.with_capacity(n)
+    let m = w.len()
+    let e = w.view_of()
+    i = 0
+    while i < m {
+        if e[i] == ' ' && i + 1 < m && is_closing(e, i + 1) { i += 1 }
+        x.push_byte(e[i])
+        i += 1
+    }
+    let y = std.bytes.Bytes.with_capacity(n)
+    let k = x.len()
+    let f = x.view_of()
+    i = 0
+    while i < k {
+        y.push_byte(f[i])
+        i += if is_opening(f[i]) && i + 1 < k && f[i + 1] == ' ' { 2 } else { 1 }
+    }
+    a = move y
+}
+
+/// Quotes open and close by turns: an opening one takes the space after it, a closing one the
+/// space before. The library marks them with `@RA` and `@LA`, so text that already holds
+/// those four letters loses them, here as there.
+priv fn close_quotes(mut a: std.bytes.Bytes, mark: u8) {
+    let d = a.view_of()
+    let n = d.len()
+    let tagged = std.bytes.find(d, 0, n, b"@RA") < n || std.bytes.find(d, 0, n, b"@LA") < n
+    if !tagged && std.bytes.find_byte(d, 0, n, mark) >= n { return }
+    if tagged {
+        let w = std.bytes.Bytes.with_capacity(n * 2)
+        let open = true
+        for b in d {
+            if b != mark { w.push_byte(b); continue }
+            w.push_bytes(if open { b"@RA" } else { b"@LA" })
+            open = !open
+        }
+        let one: [u8; 1] = [mark]
+        w = swapped(w.view_of(), b"@RA ", one)
+        w = swapped(w.view_of(), b" @LA", one)
+        w = swapped(w.view_of(), b"@RA", one)
+        a = swapped(w.view_of(), b"@LA", one)
+        return
+    }
+    let w = std.bytes.Bytes.with_capacity(n)
+    let open = true
+    let i: u64 = 0
+    while i < n {
+        if d[i] != mark { w.push_byte(d[i]); i += 1; continue }
+        i += 1
+        if open {
+            w.push_byte(mark)
+            if i < n && d[i] == ' ' { i += 1 }
+        } else {
+            if w.len() > 0 && w.byte(w.len() - 1) == ' ' { w.truncate(w.len() - 1) }
+            w.push_byte(mark)
+        }
+        open = !open
+    }
+    a = move w
+}
+
+pub fn detokenize_into(d: [u8], mut out: std.bytes.Bytes) {
+    let n = d.len()
+    let at: u64 = 0
+    while at < n {
+        let nl = std.bytes.find_byte(d, at, n, '\n')
+        let end = if nl < n { nl + 1 } else { n }
+        let a = std.bytes.Bytes.with_capacity(end - at + 8)
+        close_numbers(d, at, end, mut a)
+        close_marks(mut a)
+        close_quotes(mut a, '\'')
+        close_quotes(mut a, '"')
+        close_quotes(mut a, '`')
+        out.push_bytes(a.view_of())
+        at = end
+    }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tez Indic</title>
+<meta name="claude:search" content="A page to try a fast Indian-language text library in the browser. Type in any Indian script, or in English letters, and see the same words in ten scripts at once. Drop a text file to clean, split or convert it on your own device, and race it against the measured speed of the original Python library. Hot pink with large rounded Indian lettering. Also: script converter, transliteration, Indic text tools.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Baloo+Bhai+2:wght@500&family=Baloo+Bhaina+2:wght@500&family=Baloo+Chettan+2:wght@500&family=Baloo+Da+2:wght@500&family=Baloo+Paaji+2:wght@500&family=Baloo+Tamma+2:wght@500&family=Baloo+Tammudu+2:wght@500&family=Baloo+Thambi+2:wght@500&family=Noto+Sans+Sinhala:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0a18);--ink:light-dark(#250b1d,#ffeaf3);--soft:light-dark(#ffe6f0,#381530);--pink:#ff5c9e;--dark:#250b1d;--mute:light-dark(#6d4a60,#d3a9bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Baloo 2","Baloo Bhai 2","Baloo Bhaina 2","Baloo Chettan 2","Baloo Da 2","Baloo Paaji 2","Baloo Tamma 2","Baloo Tammudu 2","Baloo Thambi 2","Noto Sans Sinhala",system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(28px,4vw,60px) max(5vw,16px)}section>*{max-width:1240px;margin-inline:auto}
+h1,h2{font-weight:700;line-height:1.05;margin-block:0 18px;text-wrap:balance}h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}
+p{margin-block:0 16px;max-width:66ch}section>p{margin-left:max(0px,(100% - 1240px)/2)}
+textarea,select,button,.drop{font:inherit;font-size:17px;border-radius:14px;border:2px solid var(--dark);min-height:48px;padding:8px 16px;color:var(--dark);background:#fff}
+#go,#save{background:var(--pink);border-color:var(--pink);color:var(--dark)}
+textarea{display:block;width:100%;font-size:clamp(22px,3vw,32px);line-height:1.4;resize:vertical;padding:14px 18px}
+button{font-weight:700;cursor:pointer;background:var(--dark);color:#fff}button.plain{background:transparent;color:inherit;border-color:currentColor}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block:12px}
+.hero{background:var(--pink);color:var(--dark)}
+#took{font-weight:700;margin-left:auto}
+#wall{display:flex;flex-wrap:wrap;gap:10px}
+#wall button{flex:1 1 270px;background:var(--dark);color:#fff;border:0;text-align:start;padding:12px 18px 14px;font-weight:500;display:flex;flex-direction:column;gap:2px;justify-content:space-between}
+#wall small{font-size:14px;color:#ffb3d1}#wall b{font-weight:500;font-size:clamp(20px,2.2vw,26px);line-height:1.35;overflow-wrap:anywhere;max-height:8.1em;overflow:auto}
+.bar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(74px,auto);gap:12px;align-items:center;margin-block:8px}
+.bar i{display:block;height:34px;border-radius:8px;background:var(--mute);width:0;min-width:3px}.bar .us{background:var(--pink)}.bar b{text-align:end;font-variant-numeric:tabular-nums}
+.big{font-size:clamp(40px,8vw,84px);line-height:1;font-weight:700;margin-block:18px 6px}
+.drop{border-style:dashed;border-color:var(--pink);background:var(--soft);color:var(--ink);padding:24px;display:block;text-align:center;cursor:pointer}.drop.on{background:var(--pink);color:var(--dark)}.drop:focus-within{outline:4px solid #ffd23f}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+pre{font:inherit;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:14px;padding:16px 18px;max-height:300px;overflow:auto;margin-block:12px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,118px) minmax(0,1fr) auto;gap:8px;font-size:15px}}
+.soft{background:var(--soft)}.soft .drop,.soft pre{background:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px 56px}
+footer{background:var(--dark);color:#ffeaf3;padding:28px max(5vw,16px)}footer p{margin:0 auto;max-width:1240px;font-size:15px}a{color:inherit}
+</style></head><body>
+<section class="hero">
+<h1>Type once. Read it in every Indian script.</h1>
+<textarea id="in" rows="2" aria-label="Your text" spellcheck="false">भारत की हर भाषा, पलक झपकते ही</textarea>
+<div class="row" id="tries"><span id="took" aria-live="off"></span></div>
+<div id="wall"></div>
+<p style="margin-top:14px">The letters change, not the language. Tap one to copy it.</p>
+</section>
+<section>
+<h2>Race the original</h2>
+<p>20 MB of Hindi text. Ours runs now, in your browser. The original moves at the speed we measured for it on a server.</p>
+<div class="row"><select id="what" aria-label="Job to race"><option value="syllabify">Split words into syllables</option><option value="indic2roman">Convert to English letters</option><option value="script_convert">Convert Hindi to Tamil script</option><option value="tokenize">Split off punctuation</option><option value="normalize">Clean up the text</option></select><button id="go">Start the race</button><span id="state" aria-live="polite"></span></div>
+<div class="bar"><span>Original</span><span><i id="b1"></i></span><b id="n1"></b></div>
+<div class="bar"><span>Ours</span><span><i id="b2" class="us"></i></span><b id="n2"></b></div>
+<div class="big" id="times"></div>
+</section>
+<section class="soft">
+<h2>Do a whole file</h2>
+<div class="row"><select id="op" aria-label="What to do"></select><select id="lang" aria-label="Language of the file"></select><select id="to" aria-label="Convert to"></select></div>
+<label class="drop" id="drop"><input type="file" id="file" accept=".txt,.csv,.tsv,.json,.jsonl,text/*"><b>Drop a text file here, or tap to choose</b><br>It stays on your device.</label>
+<div class="row"><button id="sample" class="plain">Use a Hindi sample</button><span id="fstate" aria-live="polite"></span></div>
+<div id="done" hidden><pre id="out"></pre><div class="row"><button id="save" hidden>Save the result</button><button id="copy" class="plain">Copy</button></div></div>
+</section>
+<section>
+<h2>On a normal computer, outside the browser</h2>
+<p>How many times faster than the original, on one processor core. Measured on a 101 MB Hindi file; the original on 1 MB of it.</p>
+<div id="bench"></div>
+</section>
+<section class="soft two" style="max-width:none"><div>
+<h2>Same answers</h2>
+<p>952 command checks and 479,250 Python comparisons against the original: all the same. Where the original has a bug that loses text, ours keeps the text.</p></div><div>
+<h2>What it can't do</h2>
+<p>It doesn't translate. Urdu can be cleaned and split, but not turned into other scripts. In Tamil letters, sounds that Tamil writes the same way become the same letter.</p></div>
+</section>
+<footer><p>Based on <a href="https://github.com/anoopkunchukuttan/indic_nlp_library">indic-nlp-library</a> by Anoop Kunchukuttan, rebuilt in <a href="https://github.com/anomalyco/blood">Blood</a>. Sample text: Hindi Wikipedia, CC BY-SA.</p></footer>
+<script src="tez.js"></script>
+<script>{
+const $ = i => document.getElementById(i), show = (i, s) => $(i).textContent = s;
+const S = [['hi','Devanagari','Hindi, Marathi, Nepali',0x900],['bn','Bengali','Bengali, Assamese',0x980],['pa','Gurmukhi','Punjabi',0xA00],['gu','Gujarati','Gujarati',0xA80],['or','Odia','Odia',0xB00],['ta','Tamil','Tamil',0xB80],['te','Telugu','Telugu',0xC00],['kn','Kannada','Kannada',0xC80],['ml','Malayalam','Malayalam',0xD00],['si','Sinhala','Sinhala',0xD80]];
+const FIRST = ["भारत की हर भाषा, पलक झपकते ही","ভারত কী হর ভাষা, পলক ঝপকতে হী","ਭਾਰਤ ਕੀ ਹਰ ਭਾ਷ਾ, ਪਲਕ ਝਪਕਤੇ ਹੀ","ભારત કી હર ભાષા, પલક ઝપકતે હી","ଭାରତ କୀ ହର ଭାଷା, ପଲକ ଝପକତେ ହୀ","பாரத கீ ஹர பாஷா, பலக சபகதே ஹீ","భారత కీ హర భాషా, పలక ఝపకతే హీ","ಭಾರತ ಕೀ ಹರ ಭಾಷಾ, ಪಲಕ ಝಪಕತೇ ಹೀ","ഭാരത കീ ഹര ഭാഷാ, പലക ഝപകതേ ഹീ","භාරත කී හර භාෂා, පලක ඣපකතේ හී","bhaarata kii hara bhaaShaa, palaka jhapakate hii"];
+const urdu = /[\u0600-\u06ff]/;
+let tez;
+const wall = $('wall');
+wall.innerHTML = [...S, ['en','English letters','ITRANS spelling']].map(([l, n, w]) => `<button id="w-${l}"><b lang="${l}"></b><small>${n == w ? n : n + ' · ' + w}</small></button>`).join('');
+const put = t => t.forEach((s, i) => wall.children[i].firstChild.textContent = s);
+put(FIRST);
+const scriptOf = s => { for (const c of s) { const k = c.codePointAt(0), f = S.find(x => k >= x[3] && k < x[3] + 128 && k != 0x964 && k != 0x965); if (f) return f[0]; } };
+const every = s => {
+  let l = scriptOf(s);
+  if (!l) { s = tez.text(['roman2indic', '-l', 'hi'], s); l = 'hi'; }
+  return [...S.map(x => x[0] == l ? s : tez.text(['script_convert', '-l', l, '-t', x[0]], s)), tez.text(['indic2roman', '-l', l], s)];
+};
+const live = () => {
+  if (!tez) return;
+  const s = $('in').value;
+  if (urdu.test(s)) return show('took', 'Urdu can’t be converted yet');
+  const t0 = performance.now(); let n = 0, r;
+  do { r = every(s); n++; } while (performance.now() - t0 < 4 && n < 200);
+  const ms = (performance.now() - t0) / n;
+  put(r); show('took', '11 versions in ' + (ms < 1 ? Math.max(1, Math.round(ms * 1000)) + ' millionths of a second' : ms.toFixed(1) + ' ms'));
+};
+$('in').addEventListener('input', live);
+for (const [n, s] of [['Hindi','भारत की हर भाषा, पलक झपकते ही'],['Telugu','దేశ భాషలందు తెలుగు లెస్స'],['Tamil','யாதும் ஊரே யாவரும் கேளிர்'],['Bengali','আমার সোনার বাংলা'],['English letters','namaste bhaarata']]) {
+  const b = Object.assign(document.createElement('button'), { textContent: n, className: 'plain' });
+  b.onclick = () => { $('in').value = s; $('in').dispatchEvent(new Event('input', { bubbles: true })); };
+  $('took').before(b);
+}
+const copy = async (s, el) => { const was = el.textContent; try { await navigator.clipboard.writeText(s); el.textContent = 'Copied'; } catch { el.textContent = 'Could not copy'; } setTimeout(() => el.textContent = was, 1000); };
+wall.onclick = e => { const b = e.target.closest('button'); if (b && !/Cop/.test(b.lastChild.textContent)) copy(b.firstChild.textContent, b.lastChild); };
+const root = new URL('.', location.href).href;
+Tez.load(root).then(t => { tez = t; live(); live(); }, e => show('took', e.message));
+
+// the worker does the long jobs; answers come back by id
+const start = file => { const w = new Worker(root + file), wait = {}; let id = 0;
+  w.onmessage = ({ data: d }) => { const x = wait[d.id]; if (d.error) x.no(Error(d.error)); else if ('out' in d) x.yes(d); else x.on?.(d); };
+  w.onerror = e => { for (const x of Object.values(wait)) x.no(Error(e.message || 'Could not start')); };
+  w.ask = (m, on) => new Promise((yes, no) => { wait[++id] = { yes, no, on }; w.postMessage({ id, ...m }); }); return w; };
+let files, sample;
+const ours = (m, on) => (files ??= start('worker.js')).ask(m, on);
+const getSample = async () => sample ??= await (await fetch(root + 'sample.txt')).text();
+
+const num = x => x >= 100 ? Math.round(x).toLocaleString('en-IN') : x >= 10 ? x.toFixed(0) : x.toFixed(x < 1 ? 2 : 1);
+// megabytes a second of the original, on one core of a 2.1 GHz Xeon
+const OLD = { syllabify: .076, indic2roman: 4.6, script_convert: 10.5, tokenize: 21, normalize: 34 };
+const clock = t => t >= 60 ? Math.floor(t / 60) + ' min ' + Math.floor(t % 60) + ' s' : t.toFixed(t < 10 ? 2 : 0) + ' s';
+let race = 0;
+$('go').onclick = async () => {
+  const me = ++race, what = $('what').value;
+  for (const i of ['n1', 'n2', 'times', 'state']) show(i, '');
+  $('b1').style.width = $('b2').style.width = 0;
+  try {
+    const one = new TextEncoder().encode(await getSample()), all = new Uint8Array(one.length * 100);
+    for (let i = 0; i < 100; i++) all.set(one, i * one.length);
+    const need = all.length / 1e6 / OLD[what], t0 = performance.now();
+    const tick = () => {
+      if (me != race) return;
+      const t = (performance.now() - t0) / 1000;
+      $('b1').style.width = Math.min(t / need, 1) * 100 + '%'; show('n1', t < need ? clock(need - t) + ' left' : clock(need));
+      if (t < need) requestAnimationFrame(tick);
+    };
+    tick();
+    const b = await ours({ args: [what, '-l', 'hi', ...(what == 'script_convert' ? ['-t', 'ta'] : [])], bytes: all }, d => { if (me == race) $('b2').style.width = d.done * 100 + '%'; });
+    if (me != race) return;
+    show('n2', clock(b.ms / 1000)); show('times', num(need / (b.ms / 1000)) + ' times faster');
+  } catch (e) { race++; show('state', 'The race stopped: ' + e.message); }
+};
+
+const OPS = [['normalize','Clean up the text'],['tokenize','Split off punctuation'],['sentence_split','One sentence per line'],['syllabify','Split words into syllables'],['morph','Split words into parts'],['script_convert','Convert to another script'],['indic2roman','Convert to English letters']];
+const LANGS = [['hi','Hindi'],['mr','Marathi'],['sa','Sanskrit'],['kK','Konkani'],['ne','Nepali'],['sd','Sindhi (Devanagari)'],['bn','Bengali'],['as','Assamese'],['pa','Punjabi'],['gu','Gujarati'],['or','Odia'],['ta','Tamil'],['te','Telugu'],['kn','Kannada'],['ml','Malayalam'],['si','Sinhala'],['ur','Urdu']];
+const MODELS = 'bn gu hi kK kn ml mr pa sa ta te'.split(' ');
+const opts = (el, list) => { const v = el.value; el.innerHTML = list.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); if (list.some(x => x[0] == v)) el.value = v; };
+opts($('op'), OPS); opts($('to'), S.map(x => [x[0], 'to ' + x[1]])); $('to').value = 'ta';
+const fit = () => { const o = $('op').value; opts($('lang'), LANGS.filter(([l]) => o == 'morph' ? MODELS.includes(l) : l != 'ur' || /norm|tok|sent/.test(o))); $('to').hidden = o != 'script_convert'; };
+fit();
+let last, result, turn = 0;
+const size = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1000 ? Math.round(n / 1000) + ' KB' : n + ' bytes';
+const work = async () => {
+  if (!last) return;
+  const me = ++turn, o = $('op').value, l = $('lang').value;
+  $('done').hidden = true; show('fstate', 'Working…');
+  try {
+    const r = await ours({ args: [o, '-l', l, ...(o == 'script_convert' ? ['-t', $('to').value] : [])], bytes: last.bytes, model: o == 'morph' && l }, d => me == turn && show('fstate', Math.round(d.done * 100) + '%'));
+    if (me != turn) return;
+    result = r.out; show('out', (await r.out.slice(0, 6000).text()).replace(/\ufffd+$/, '').slice(0, 2000));
+    show('fstate', `${size(last.bytes.length)} in ${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)} ms`); $('done').hidden = false;
+  } catch (e) { if (me == turn) show('fstate', e.message); }
+};
+const take = async f => { if (f) { last = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; work(); } };
+$('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
+$('sample').onclick = async () => { $('lang').value = 'hi'; last = { name: 'hindi.txt', bytes: new TextEncoder().encode(await getSample()) }; work(); };
+$('op').onchange = () => { fit(); work(); }; $('lang').onchange = $('to').onchange = work;
+const d = $('drop');
+for (const n of ['dragover', 'dragleave', 'drop']) d.addEventListener(n, e => { e.preventDefault(); d.classList.toggle('on', n == 'dragover'); if (n == 'drop') take(e.dataTransfer.files[0]); });
+$('copy').onclick = async () => copy(await result.text(), $('copy'));
+window.claude?.use?.('downloads').then(dl => { if (!dl) return; $('save').hidden = false;
+  $('save').onclick = async () => { try { await dl.save({ filename: last.name.replace(/(\.[^.]*)?$/, '-' + $('op').value + '$1'), data: result }); } catch { show('fstate', 'Not saved'); } }; });
+
+const B = [['Syllables',199/.076],['From English letters',56/.65],['Script conversion',517/10.5],['To English letters',212/4.6],['Word parts',89/3.5],['Clean up',852/34],['Punctuation',338/21],['Sentences',264/111]];
+// a square-root scale, said below, or the small ones would not show
+$('bench').innerHTML = B.map(([n, x]) => `<div class="bar"><span>${n}</span><span><i class="us" style="width:${Math.sqrt(x / B[0][1]) * 100}%"></i></span><b>${x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString('en-IN')}×</b></div>`).join('') + '<p>Bar lengths follow the square root, so the small ones can be seen.</p>';
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>e.value,k=['in','what','op','lang','to'];h?.snapshot(()=>k.map(i=>[i,v($(i))]));h?.ready(d=>{if(Array.isArray(d))for(const[i,x]of d){const e=$(i);if(e&&e.value!==x){e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}}})</script>
+</body></html>

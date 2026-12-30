@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tez-indic"
+version = "0.92.1"
+description = "The Indic NLP Library's functions, rebuilt in Blood: same answers, much faster"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+
+[project.optional-dependencies]
+# only the phonetic feature vectors and similarity matrices need these
+phonetics = ["numpy", "pandas"]
+
+[project.scripts]
+tez = "tez_indic.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["tez_indic*"]
+
+[tool.setuptools.package-data]
+tez_indic = ["libtez.so", "_call.abi3.so", "_call.pyd", "tez.dll", "tez", "tez.exe", "data/**/*"]
