@@ -50,6 +50,8 @@ Grantha or IAST, use them. Each got the text both whole and line by line, and it
 | syllabify | 0.67 s | 0.22 s | 78 MB |
 | script_convert | 0.24 s | 0.10 s | 71 MB |
 
+The original on the same file, Hindi to Telugu letters (`script_convert`), one core, loading not counted: 9.3, 9.4 and 10.1 s. Tez in the same session, whole program: 0.23 s. The two answers were the same, byte for byte. (`tests/bench_big_original.py`)
+
 At its measured speed the original would need about 26 minutes for the syllables. We did not sit through that.
 
 ## Small

@@ -1,6 +1,6 @@
 """Packs public/ into one Cloudflare Worker and uploads it. Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."""
 import hashlib, json, os, pathlib, subprocess, tempfile
-T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.txt':'text/plain; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.mp4':'video/mp4'}
+T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.txt':'text/plain; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4'}
 root=pathlib.Path(__file__).parent; files=sorted(p for p in (root/'public').rglob('*') if p.is_file())
 imports,rows,form=[],[],[]
 for i,p in enumerate(files):

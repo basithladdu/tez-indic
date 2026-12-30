@@ -23,165 +23,223 @@ body{margin:0;color:var(--ink);background:var(--paper);font:500 18px/1.35 "Anek 
 button,select,textarea{font:inherit;color:inherit;border:0;border-radius:0;background:none}
 button,select,a{cursor:pointer;min-height:44px;touch-action:manipulation}
 button{padding:0}a{color:inherit;display:inline-flex;align-items:center;font-weight:800}
-h1,h2,.height,#hold,.brand{font-family:"Anek Latin","Inter Display",Inter,sans-serif;font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75,"wght" 800;letter-spacing:-.028em;line-height:.98;margin:0}
-h1,h2{font-size:clamp(32px,6vw,64px)}
-h2{margin-bottom:28px}
-.red,header{background:var(--red);color:var(--paper)}
-header{display:flex;min-height:100svh;text-align:center;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.brand{display:flex;align-items:center;gap:14px;width:min(92%,1120px);margin:clamp(16px,3vh,36px) auto;color:var(--ink);font-size:28px;letter-spacing:-1px}
+
+h1,h2,h3,.height,.brand,strong,.numbers{font-family:"Anek Latin","Inter Display",Inter,sans-serif;font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75,"wght" 800;letter-spacing:-.035em;line-height:1.02;margin:0}
+h2{font-size:clamp(34px,5vw,64px);margin-bottom:26px}
+.red,header{background:var(--red);color:#fff4df}
+header{display:flex;min-height:100svh;text-align:center;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;width:min(92%,1120px);margin:clamp(16px,3vh,36px) auto;font-size:28px}
 .brand:before,.brand:after{content:"";border-block:2px solid;height:3px;flex:1}
 .brand svg{margin-right:-9px}
-.sky{position:relative;flex:1;min-height:245px}
-canvas{position:absolute;inset:0;width:100%;height:100%}
-.scores{border-top:5px solid var(--ink);padding:18px 0 20px}
+h1{font-size:clamp(42px,5.6vw,84px)}
+form{display:flex;gap:8px;justify-content:center;margin:24px auto 4px;width:94%}
+select{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23140B0A' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center;padding:0 35px 0 12px;min-width:0;background-color:var(--paper);color:var(--ink);border:0;font-weight:700}
+.solid{background:var(--ink);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;font-weight:800;text-decoration:none;gap:9px;text-align:center}
+#hold{width:144px}
+#hold:before{content:"";border-left:13px solid;border-block:8px solid transparent}
+#hold.playing:before{border:0;border-inline:5px solid;height:16px;width:4px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+footer :focus-visible,header :focus-visible,.red :focus-visible{outline-color:white}
+.solid:hover,#wall button:hover{background:var(--deep);color:var(--paper)}
+.sky{position:relative;flex:1;min-height:235px}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%}
+.scores{border-top:5px solid var(--ink);padding:18px 0}
 .lanes{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
-.lanes b{font-weight:800;display:block;color:var(--ink)}
-.height{font-size:clamp(26px,3.6vw,48px);display:block;margin:5px 0}
+.lanes b,.height{display:block}
+.height{font-size:clamp(24px,3.5vw,48px);margin:5px 0}
 .pages{font-size:16px}
-.controls{background:var(--paper);color:var(--ink);padding:22px 4% 14px;border-top:4px solid}
-form{display:flex;gap:10px;max-width:900px;margin:auto;align-items:stretch}
-select{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23140B0A' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center;padding:0 35px 0 12px;border:2px solid;min-width:0;flex:1.5;font-weight:700}
-#lang{flex:1}
-.solid,#hold{background:var(--ink);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;padding:10px 24px;font-weight:800;text-decoration:none}
-#hold{font-size:30px;gap:12px;flex:2;touch-action:none;min-height:66px}
-#hold[aria-pressed=true]{background:var(--red)}
 small{font-size:14px;display:block}
-.controls small{margin:15px auto 0;max-width:1080px;text-wrap:balance}
-#result{display:block;margin:12px auto 0;font-weight:700;min-height:1.35em;text-wrap:balance}
-section,footer{padding:64px max(5%,(100% - 1000px)/2)}
-textarea{width:100%;resize:vertical;background:var(--paper);padding:14px;color:var(--ink);font-size:22px}
-#bits{display:flex;gap:12px 18px;flex-wrap:wrap;margin:16px 0 32px}
-#bits span{display:flex;flex-wrap:wrap;gap:4px}
-#bits b{background:var(--ink);padding:8px 14px;font-size:clamp(26px,4vw,40px);line-height:1.3}
-#wall{display:grid;grid-template-columns:repeat(2,1fr);gap:0 36px}
-#wall button{display:flex;flex-direction:column-reverse;text-align:left;padding:12px 0;border-top:1px solid;overflow-wrap:anywhere;min-width:0}
-#wall b{font-size:clamp(20px,2.4vw,26px)}
-#wall small{font-weight:800;color:var(--ink)}
-#wall button:hover{text-decoration:underline}
+header small{padding:0 4% 20px;text-wrap:balance}
+section,footer{padding:54px max(5%,(100% - 1120px)/2)}
+textarea{display:block;width:100%;resize:vertical;padding:14px;border:3px solid;font-size:32px;line-height:1.5}
+#wall{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 26px}
+#wall button{border:2px solid;flex:1;padding:8px 5px;font-weight:800}
+#wall button[aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+#wall small{font-size:13px}
+#bits,#bits span{display:flex;gap:10px 22px;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere}
+#bits{min-height:76px;align-items:center}
+#bits span{gap:4px}
+#bits b{max-width:100%;background:var(--ink);color:var(--paper);padding:9px 16px;font-size:40px;line-height:1.45}
+article{display:grid;grid-template-columns:1fr 15% 1.25fr 1.2fr 16%;align-items:center;gap:2%;padding:23px 0;border-top:2px solid}
+article h3{font-size:30px}
+article canvas{width:100%}
+article b{display:block;margin-bottom:4px}
+article strong{font-size:clamp(38px,4vw,58px);text-align:right}
+.tests{border-top:2px solid;display:flex;align-items:center;justify-content:space-between;padding-top:12px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:3%;margin:36px 0 24px}
+.facts b{display:block;min-height:2.8em}
+.row{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px}
+.numbers{font-size:clamp(30px,3.2vw,46px);white-space:nowrap}
+.bar{height:12px;margin-top:6px}
+.area{height:52px;margin-top:6px}
+.bar i{display:block;background:var(--ink);height:12px;width:calc(100% * var(--ratio));min-width:2px}
+.area i{display:block;background:var(--ink);width:calc(100% * sqrt(var(--ratio)));height:calc(52px * sqrt(var(--ratio)))}
+.facts>div>:last-child i{background:var(--paper)}
+#fair p{margin:0}
+.take,footer{display:grid;grid-template-columns:1fr 1fr;gap:4%}
+.take{font-size:16px}
 video{display:block;width:100%;height:auto}
-code{overflow-wrap:anywhere}
-#slow code{display:block;font:bold clamp(20px,2.45vw,28px)/1.25 monospace}
-#slow p{margin:8px 0 38px}
-#slow strong,#tiny strong{color:var(--deep)}
-#fair{overflow:hidden}
-.bar{margin:10px 0}
-.bar b{float:right}
-.bar i{display:block;background:var(--ink);height:12px;margin-top:4px}
-.bar:last-child i{background:var(--paper)}
-#fair h3{margin:42px 0 12px}
-.compare{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid}
-.grid{display:grid;grid-template-columns:repeat(20,1em);gap:2px;font-size:clamp(8px,2.6vw,30px)}
-.grid i{background:var(--ink);height:1em}
-#tiny .pair{display:flex;gap:8%;align-items:flex-end}
-#tiny .pair>div:first-child{white-space:nowrap}
-#tiny .pair>div:first-child i{display:block;width:1em;background:var(--red)}
-.install{background:var(--paper);color:var(--ink);display:flex;align-items:center;padding:12px;gap:10px;margin-bottom:16px}
-.install code{min-width:0;font-size:16px}
-#take p{max-width:780px}
+.install{display:flex;align-items:center;gap:10px;border:2px solid;padding:12px;margin-bottom:14px}
+#copy{flex:none;max-width:94px}
+code{overflow-wrap:anywhere;min-width:0;font-size:15px}
 p a{display:inline}
-footer{background:var(--ink);color:var(--paper)}
-footer p{max-width:660px}
-.light{background:var(--paper);color:var(--ink);margin:8px 0 28px}
-footer nav{display:grid;grid-template-columns:1fr 1fr;gap:6px 30px}
-nav a{gap:12px;text-decoration:none;font-weight:500}
-nav img{width:24px}
-nav a:last-child img,nav a:nth-child(2) img{background:var(--paper);border-radius:50%}
+footer{background:var(--ink);color:var(--paper);grid-template-columns:26% 1fr;align-items:center}
+footer>img{width:100%;height:auto}
+footer h2{font-size:clamp(32px,4vw,54px);overflow-wrap:anywhere}
+nav,.links{display:flex;flex-wrap:wrap;gap:10px}
+nav{margin:20px 0}
+nav a{gap:9px;background:var(--paper);color:var(--ink);padding:0 14px 0 10px;text-decoration:none;font-size:16px}
+nav img{width:25px;max-height:28px}
+.light{background:var(--paper);color:var(--ink)}
+@media(max-width:1000px){
+article{font-size:16px}
+article h3{font-size:24px}
+.facts{grid-template-columns:1fr 1fr;gap:24px}
+}
 @media(max-width:760px){
 body{font-size:16px}
-.brand{font-size:24px}
-h1{font-size:clamp(32px,8.8vw,50px);letter-spacing:-.035em}
-form{flex-wrap:wrap;gap:8px}
-select{font-size:16px;height:48px;padding-left:7px;padding-right:25px;background-position:right 6px center;background-size:13px}
-#lang{flex:.95}
-#hold{flex:100%;min-height:60px;font-size:26px}
-.controls{padding:14px 4%}
-.controls small{margin-top:10px;font-size:13px}
-#result{min-height:2.7em}
-.scores{padding:14px 0}
-.lanes b,.pages{font-size:clamp(13px,3.6vw,16px)}
-section,footer{padding-block:42px}
-#wall,footer nav{grid-template-columns:1fr}
-.install{display:block}
-.install button{display:block;margin-top:12px}
-#tiny .pair{gap:4%}
+section,footer{padding-block:38px}
+h1{font-size:clamp(32px,9.2vw,48px)}
+#language{display:block;font-size:1.26em}
+h1 br{display:none}
+.brand{font-size:23px}
+form{gap:4px;margin-top:18px}
+select,#hold{font-size:14px}
+select{padding:0 19px 0 6px;background-position:right 5px center;background-size:10px}
+#hold{padding:0 7px;width:84px;gap:5px}
+.lanes b,.pages{font-size:clamp(12px,3.4vw,16px)}
+.height{font-size:clamp(21px,5.8vw,32px)}
+header small{font-size:13px;padding-bottom:14px}
+#wall{display:grid;grid-template-columns:repeat(3,1fr)}
+#wall button{padding:6px 1px}
+#wall button:last-child{grid-column:span 2}
+#bits b{font-size:28px;padding:8px 10px}
+#bits{min-height:58px}
+article{grid-template-columns:1fr 1fr;gap:14px 12px;align-items:start}
+article canvas{grid-area:2/1/3/3;width:165px;justify-self:center}
+article strong{grid-area:1/2;align-self:center;font-size:36px}
+article h3{align-self:center}
+.tests{display:block;padding-top:20px}
+.facts{gap:22px 12px;font-size:14px}
+.numbers{font-size:clamp(25px,7vw,34px)}
+.take,footer{grid-template-columns:100%;gap:22px}
+.install{padding:9px}
+code{font-size:13px}
+#take .solid,footer .solid{padding:12px;font-size:15px}
+#take a,footer a{overflow-wrap:anywhere}
+footer{grid-template-columns:30% 1fr;gap:16px}
+footer>div{display:contents}
+footer h2{font-size:clamp(24px,6.7vw,34px);margin:0}
+footer p,nav,.links{grid-column:1/-1;margin:0}
+.links a{flex:auto}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+nav a{padding:0 6px 0 8px;font-size:15px;min-width:0}
 }
+
 </style>
 <header>
 <div class="brand"><svg width="42" height="30" viewBox="0 0 42 30" fill="currentColor"><path d="M10 2h32L24 28H5l6-9H0l2-3h16l2-3H5l2-3h19l2-3H7Z"/></svg>Tez Indic</div>
-<h1>How much can it read<br>while you hold a button?</h1>
+
+<h1>Both are reading <span id="language">Hindi.</span> Right now.</h1>
+<form onsubmit="return false">
+<select id="lang" aria-label="Language"></select>
+<select id="task" aria-label="Job"><option value="script_convert">Change the script</option><option value="normalize">Clean the text</option><option value="syllabify">Split into syllables</option></select>
+
+<button type="button" id="hold" class="solid">Play</button>
+</form>
 <div class="sky"><canvas></canvas></div>
 <div class="scores"><div class="lanes">
 <div><b>The old library</b><span class="height" id="old">0 cm</span><span class="pages" id="oldPages">0 pages</span></div>
 <div><b>Tez</b><span class="height" id="ours">0 cm</span><span class="pages" id="oursPages">0 pages</span></div>
 <div><b id="name">Cutting chai</b><span class="height" id="scale">0.09 m</span></div>
 </div></div>
-<div class="controls">
-<form onsubmit="return false">
-<select id="lang" aria-label="Language"></select>
-<select id="task" aria-label="Job"><option value="script_convert">Change the script</option><option value="normalize">Clean the text</option><option value="syllabify">Split into syllables</option></select>
-<button id="hold" type="button" disabled aria-pressed="false"><svg width="30" height="34" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 23V8a2.5 2.5 0 0 1 5 0v11-5q5-2 5 3v3-4q5-1 5 4v2-3q6-1 4 9l-2 6H14L3 22q-1-5 4-3Z M4 12A10 10 0 0 1 23 8"/></svg>Hold to read</button>
-</form>
-<output id="result"></output>
-<small>Tez runs in your browser now. The old library can't, so it moves at the speed we measured on one core of a server. 1 page = 1,800 letters. 1 sheet = 0.1 mm.</small>
-</div>
+
+<small>Tez runs in your browser now. The old library can't, so it moves at the speed we measured on a server. 1 page = 1,800 letters, 1 sheet = 0.1 mm.</small>
 </header>
-<section>
-<h2>Watch it in 30 seconds</h2>
-<video controls playsinline preload="none" poster="poster.jpg" width="1920" height="1080" src="tez-indic.mp4"></video>
-</section>
-<section class="red">
+<section id="type">
 <h2>Type anything</h2>
-<textarea rows="2" id="in" aria-label="Type anything">నమస్కారం భారత్</textarea>
-<div id="bits"></div>
-<p>The letters change, not the language. Tap to copy.</p>
+<textarea rows="1" id="in" aria-label="Type anything" dir="auto">नमस्ते भारत</textarea>
 <div id="wall"></div>
+<div id="bits"></div>
 </section>
-<section id="slow">
-<h2>The slow line</h2>
-<b>The old library</b>
-<code>phonetic_data.iloc[offset]['Valid Vector Representation']==0</code>
-<p>It opened a table for every single letter.</p>
-<strong>Tez, in Blood</strong>
-<code>classes[(((b1 &amp; 1) &lt;&lt; 6) | (d[i + 2] &amp; 0x3F)).to_u64()]</code>
-<p>We wrote the table down once, as 128 bytes.</p>
-<b>Then we checked every answer against the original. All 159 speed tests gave the same text, byte for byte.</b>
-</section>
-<section class="red" id="fair">
-<h2>The fair numbers</h2>
-<p>Middle of 17 languages</p>
-<div id="bars"></div>
-<small id="factor"></small>
-<h3>1 MB of Hindi into Telugu letters</h3>
-<div id="times"></div>
-<p>They know more scripts than we do.</p>
-<a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">How we tested</a>
-</section>
-<section id="tiny">
-<h2>It is also tiny</h2>
-<div class="pair">
-<div><div class="grid" style="display:block"><i></i></div><p><strong>Tez</strong><br>0.6 MB</p></div>
-<div><div class="grid" id="squares"></div><p><b>The old library</b><br>160 MB</p></div>
+<section id="fair" class="red">
+<h2>How is it different?</h2>
+<article>
+<h3>Splitting syllables</h3>
+<canvas width="300" height="148" aria-hidden="true"></canvas>
+<div><b>The old library</b>Opens a big table for every letter.</div>
+<div><b>Tez</b>Keeps the answer in 128 bytes.</div>
+<strong><span data-count>1,134</span>×</strong>
+</article>
+<article>
+<h3>Cleaning text</h3>
+<canvas width="300" height="148" aria-hidden="true"></canvas>
+<div><b>The old library</b>Reads each Hindi line 35 times.</div>
+<div><b>Tez</b>Reads it once.</div>
+<strong><span data-count>6.6</span>×</strong>
+</article>
+<article>
+<h3>Changing script</h3>
+<canvas width="300" height="148" aria-hidden="true"></canvas>
+<div><b>The old library</b>Changes one letter at a time in Python.</div>
+<div><b>Tez</b>Is compiled Blood code.</div>
+<strong><span data-count>34</span>×</strong>
+</article>
+<div class="tests"><b>Same text back in all 159 tests, byte for byte.</b>
+<a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">All ten jobs, and how we tested</a></div>
+<small>The number for the typical language of the 17 we tested, on one core.</small>
+<div class="facts">
+<div><b>101 MB of Hindi into Telugu letters</b>
+<div class="row"><span>Old library</span><span class="numbers"><span data-count>9.4</span> s</span></div>
+<div class="bar" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
+<div class="row"><span>Tez</span><span class="numbers"><span data-count>0.23</span> s</span></div>
+<div class="bar" aria-hidden="true"><i style="--ratio:0.02447"></i></div></div>
+<div><b>Install</b>
+<div class="row"><span>Old library</span><span class="numbers"><span data-count>160</span> MB</span></div>
+<div class="area" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
+<div class="row"><span>Tez</span><span class="numbers"><span data-count>0.6</span> MB</span></div>
+<div class="area" aria-hidden="true"><i style="--ratio:0.00375"></i></div></div>
+<div><b>Start and clean one word</b>
+<div class="row"><span>Old library</span><span class="numbers"><span data-count>401</span> ms</span></div>
+<div class="bar" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
+<div class="row"><span>Tez</span><span class="numbers"><span data-count>1.5</span> ms</span></div>
+<div class="bar" aria-hidden="true"><i style="--ratio:0.00374"></i></div></div>
+<div><b>Memory</b>
+<div class="row"><span>Old library</span><span class="numbers"><span data-count>105</span> MB</span></div>
+<div class="bar" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
+<div class="row"><span>Tez</span><span class="numbers"><span data-count>14</span> MB</span></div>
+<div class="bar" aria-hidden="true"><i style="--ratio:0.13333"></i></div></div>
 </div>
+<p>Fastest of the other tools we tried: 16 ms for 1 MB. Tez: 3.5 ms. They know more scripts than we do.</p>
 </section>
-<section class="red" id="take">
+<section id="take">
 <h2>Take it</h2>
-<div class="install"><code id="pip">pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.1-py3-none-manylinux_2_34_x86_64.whl</code><button class="solid" id="copy">Copy</button></div>
-<a class="solid" href="https://github.com/basithladdu/tez-indic">Get the code</a>
+<div class="take">
+<video controls playsinline preload="none" poster="poster.jpg" width="1920" height="1080" src="tez-indic.mp4"></video>
+
+<div><div class="install"><code id="pip">pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.1-py3-none-manylinux_2_34_x86_64.whl</code><button class="solid" id="copy">Copy</button></div>
+<a class="solid" href="https://github.com/basithladdu/tez-indic">Get the code: basithladdu/tez-indic</a>
 <p>The rules and tables are from <a href="https://github.com/anoopkunchukuttan/indic_nlp_library">indic-nlp-library</a> by Anoop Kunchukuttan. The hard thinking is theirs. We made it fast.</p>
 <p>No Mac version yet. The Windows one hasn't been tried on a real Windows PC.</p>
 <small>Texts: Universal Declaration of Human Rights. Assamese, Odia and Konkani from Wikipedia, CC BY-SA 4.0. Sindhi uses the Hindi text.</small>
-</section>
+</div></div></section>
 <footer>
+<img src="basith.webp" width="560" height="700" alt="Basith, smiling, in a black hoodie">
+<div><h2>I'm Basith, and I made Tez Indic</h2>
 <p>I make apps, and I do stuff. I also run <a href="https://www.wedevit.in">WEDEVIT</a>, a startup and software development agency.</p>
-<a class="solid light" href="https://www.wedevit.in">Want us to build your software?</a>
+
 <nav>
-<a href="https://instagram.com/basithladdu"><img src="logos/instagram.svg" alt="">Instagram</a>
+<a href="https://wa.me/919553321211"><img src="logos/whatsapp.svg" alt="">WhatsApp</a>
 <a href="https://x.com/basithladoo"><img src="logos/x.svg" alt="">X</a>
-<a href="https://wa.me/919553321211"><img src="logos/whatsapp.svg" alt="WhatsApp">919553321211</a>
-<a href="mailto:basithladoo@gmail.com"><img src="logos/gmail.svg" alt="Email">basithladoo@gmail.com</a>
-<a href="mailto:workwithdevit@gmail.com"><img src="logos/gmail.svg" alt="Agency email">workwithdevit@gmail.com</a>
+<a href="https://instagram.com/basithladdu"><img src="logos/instagram.svg" alt="">Instagram</a>
 <a href="https://github.com/basithladdu"><img src="logos/github.svg" alt="">GitHub</a>
+<a href="mailto:basithladoo@gmail.com"><img src="logos/gmail.svg" alt="">Email me</a>
+<a href="mailto:workwithdevit@gmail.com"><img src="logos/gmail.svg" alt="">Email WEDEVIT</a>
 </nav>
+
+<div class="links"><a class="solid light" href="https://www.wedevit.in">Want us to build your software?</a>
+<a class="solid light" href="https://buymeacoffee.com/basithladdu"><img width="19" height="27" src="buymeacoffee.svg" alt="">Buy me a coffee</a>
+</div></div>
 </footer>
 <script src="tez.js"></script>
 <script src="art.js"></script>
@@ -191,45 +249,18 @@ const S = [['hi','Devanagari','Hindi, Marathi, Nepali',0x900],['bn','Bengali','B
 const urdu = /[\u0600-\u06ff]/;
 let tez;
 const wall = $('wall');
-wall.innerHTML = [...S, ['en','English letters','ITRANS spelling']].map(([l, n, w]) => `<button id="w-${l}"><b lang="${l}"></b><small>${n}</small></button>`).join('');
-const put = t => t.forEach((s, i) => wall.children[i].firstChild.textContent = s.replace(/\p{Cn}/gu, '·'));
+
 const scriptOf = s => { for (const c of s) { const k = c.codePointAt(0), f = S.find(x => k >= x[3] && k < x[3] + 128 && k != 0x964 && k != 0x965); if (f) return f[0]; } };
-const every = s => {
-  let l = scriptOf(s);
-  if (!l) { s = tez.text(['roman2indic', '-l', 'hi'], s); l = 'hi'; }
-  return [...S.map(x => x[0] == l ? s : tez.text(['script_convert', '-l', l, '-t', x[0]], s)), tez.text(['indic2roman', '-l', l], s)];
-};
-function type(){
-  if(!tez) return
-  const s = $('in').value.trim()
-  $('bits').replaceChildren()
-  wall.hidden = !s || urdu.test(s)
-  wall.style.display = wall.hidden ? 'none' : ''
-  if(wall.hidden) return
-  put(every(s))
-  const l = scriptOf(s) || 'hi'
-  for(const word of (scriptOf(s) ? s : every(s)[0]).trim().split(/\s+/)){
-    const span = document.createElement('span')
-    for(const bit of tez.text(['syllabify','-l',l],word).trim().split(/\s+/)){
-      const b = document.createElement('b')
-      b.textContent = bit
-      span.append(b)
-    }
-    $('bits').append(span)
-  }
+
+let copyTimer
+$('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('pip').textContent)
+    show('copy','Copied')
+  }catch{show('copy','Copy failed')}
+  clearTimeout(copyTimer)
+  copyTimer=setTimeout(()=>show('copy','Copy'),1200)
 }
-Tez.load('').then(t=>{tez=t;type()})
-$('in').oninput=type
-const copy = async (s, el) => { const was = el.textContent; try { await navigator.clipboard.writeText(s); el.textContent = 'Copied'; } catch { el.textContent = 'Could not copy'; } setTimeout(() => el.textContent = was, 1000); };
-wall.onclick = e => { const b = e.target.closest('button'); if (b && !/Cop/.test(b.lastChild.textContent)) copy(b.firstChild.textContent, b.lastChild); };
-$('copy').onclick=()=>copy($('pip').textContent,$('copy'))
-const names=['one sentence per line','clean the text','put punctuation back','split punctuation','split words into parts','one script for all','to English letters','from English letters','change the script','syllables']
-$('bars').innerHTML=[3.3,6.6,8.9,10,16,19,23,31,34,1134].map((n,i)=>
-  '<div class="bar"><b>'+n.toLocaleString('en-US')+'×</b>'+names[i]+'<i style="width:'+n/34*100+'%"></i></div>').join('')
-show('factor','this bar is about '+Math.round(1134/34)+' times too long for the page')
-$('times').innerHTML=['Tez','indic-transliteration','vidyut-lipi','shlesha','Aksharamukha'].map((n,i)=>
-  '<div class="compare">'+n+'<b>'+['3.5','16','26','31','1,990'][i]+' ms</b></div>').join('')
-$('squares').innerHTML='<i></i>'.repeat(260)
 
 const marks=[
  ['chai',.09,'Cutting chai','a cutting-chai glass',0],
@@ -242,12 +273,13 @@ const marks=[
 ]
 const colors={red:'#D90F23',ink:'#140B0A',paper:'#F6EBD3',deep:'#9E0B19'}
 const {red,ink,paper,deep}=colors
-const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+const canvas=document.querySelector('header canvas'), c=canvas.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const paths={}
 for(const [k,a] of Object.entries(ART)) paths[k]=a.parts.map(([color,d])=>[colors[color],new Path2D(d)])
 let W,H,lane,back,font,frame,previous,mark=0,changed=0,view=0,shown=[0,0]
-let heights=[0,0], words=['తెలుగు','భాషలందు','దేశ'], active=false, elapsed=0
+
+let heights=[0,0], words=['नमस्ते','भारत','हिन्दी'], active=false, elapsed=0
 function shape(color,d,stroke=0){
   const path=new Path2D(d)
   if(stroke){c.lineWidth=stroke;c.strokeStyle=color;c.stroke(path)}
@@ -328,7 +360,7 @@ function page(x,y,w,angle,i){
 }
 function pile(x,height,index,t){
   const idle=!active&&!elapsed
-  const w=lane*(idle?.58:.55), h=idle?w*.31:Math.max(6,height)
+  const w=lane*(idle?.58:.55), h=idle?Math.min(H*.68,w*(index?1.1:.15)):Math.max(6,height)
   c.save();c.translate(x,H)
   rect(ink,-w*.62,-4,w*1.24,4)
   rect(ink,-w/2-2,-h-2,w+4,h+2)
@@ -374,17 +406,17 @@ function draw(now){
   if(!back)return
   const dt=Math.min(50,now-previous||16)
   previous=now
-  const ease=reduced.matches?1:1-Math.exp(-dt/85)
+  const ease=!active||reduced.matches?1:1-Math.exp(-dt/85)
   shown=shown.map((v,i)=>v+(heights[i]-v)*ease)
   const tall=Math.max(...shown)
   const room=H*.82
   // Scale by the actual width as well as height of each incoming drawing.
   function extent([key,m]){
     const a=ART[key]
-    return Math.max(.19,m*room/Math.min(room*.88,lane*.86*a.h/a.w))
+    return Math.max(.14,m*room/Math.min(room*.88,lane*.86*a.h/a.w))
   }
   const next=marks[mark+1]
-  const advancing=next && tall>=next[4] && now-changed>900
+  const advancing=active && next && tall>=next[4] && now-changed>900
   const fit=extent(advancing?next:marks[mark])
   const target=Math.max(view,Math.hypot(fit,tall))
   view=view?Math.max(tall,view+(target-view)*ease):target
@@ -405,23 +437,18 @@ function draw(now){
   for(const [color,path] of paths[key]){c.fillStyle=color;c.fill(path)}
 
   c.restore()
-  if(active || Math.abs(view-target)>.00001 || shown.some((v,i)=>Math.abs(v-heights[i])>.000001) || (marks[mark+1] && tall>=marks[mark+1][4]))requestDraw()
+  if(active && !reduced.matches)requestDraw()
 }
 new ResizeObserver(resize).observe(canvas)
-reduced.onchange=requestDraw
+
 document.fonts.onloadingdone=requestDraw
 const worker=new Worker('race.js'), lang=$('lang'),task=$('task'),hold=$('hold')
-const labels='অসমীয়া বাংলা ગુજરાતી हिन्दी कोंकणी ಕನ್ನಡ മലയാളം मराठी नेपाली ଓଡ଼ିଆ ਪੰਜਾਬੀ संस्कृतम् सिन्धी සිංහල தமிழ் తెలుగు اردو'.split(' ')
-'as bn gu hi kK kn ml mr ne or pa sa sd si ta te ur'.split(' ').forEach((l,i)=>lang.add(new Option(labels[i],l)))
-lang.value='te'
-let id=0, rates, lastBytes, sampleInfo, start, press, latched, runningKey
 function height(m){
   if(m>=1)return +m.toFixed(2)+' m'
   return +(m*100).toFixed(m<.1?2:1)+' cm'
 }
 function count(bytes){
-  lastBytes=bytes
-  elapsed=(performance.now()-start)/1000
+  elapsed=(spent+performance.now()-start)/1000
   const amounts=[elapsed*rates[lang.value][task.value][0],bytes]
   heights=amounts.map((n,i)=>{
     const pages=Math.floor(n*sampleInfo.chars/(1800*sampleInfo.size)),m=pages/10000,key=i?'ours':'old'
@@ -430,78 +457,177 @@ function count(bytes){
     return m
   })
 }
+
+const languages={
+ hi:'Hindi',bn:'Bengali',ta:'Tamil',te:'Telugu',mr:'Marathi',gu:'Gujarati',
+ kn:'Kannada',ml:'Malayalam',pa:'Punjabi',or:'Odia',ur:'Urdu',as:'Assamese',
+ kK:'Konkani',ne:'Nepali',sa:'Sanskrit',sd:'Sindhi',si:'Sinhala'
+}
+for(const [code,name] of Object.entries(languages))lang.add(new Option(name,code))
+let id=0,rates,sampleInfo,start,spent=0,base=0,total=0
+let visible=false,playing=!reduced.matches,automatic=true,job=task.value
+let resting=false,remaining=2000,timer
+function stop(){
+  clearTimeout(timer)
+  if(active){
+    active=false
+    spent+=performance.now()-start
+    base=total
+    worker.postMessage({id:++id,action:'stop'})
+  }else if(resting && timer){
+    remaining=Math.max(0,remaining-performance.now()+start)
+  }
+  timer=null
+}
+function sync(){
+  hold.classList.toggle('playing',playing)
+  hold.textContent=playing?'Pause':'Play'
+  if(!playing || !visible || document.hidden){stop();return}
+  if(active || timer || !rates || !sampleInfo)return
+  start=performance.now()
+  if(resting){
+    timer=setTimeout(()=>{
+      timer=null
+      if(automatic)lang.selectedIndex=(lang.selectedIndex+1)%lang.length
+      prepare()
+    },remaining)
+  }else{
+    active=true
+    worker.postMessage({id:++id,action:'start'})
+  }
+}
 function prepare(){
   stop()
-  hold.disabled=true
+  resting=false
   sampleInfo=null
-  task.options[0].disabled=task.options[2].disabled=lang.value==='ur'
-  if(lang.value==='ur')task.value='normalize'
+  // Keep the last frame and its scores together until the first new slice.
+  if(!playing){
+    for(const k of ['ours','old']){show(k,'0 cm');show(k+'Pages','0 pages')}
+    show('language',languages[lang.value]+'.')
+    mark=view=elapsed=0
+    shown=heights=[0,0]
+    show('name',marks[0][2]);show('scale','0.09 m')
+    requestDraw()
+  }
+  spent=base=total=0
+  const clean=lang.value==='ur'
+  task.options[0].disabled=task.options[2].disabled=clean
+  task.value=clean?'normalize':job
   worker.postMessage({id:++id,action:'prepare',lang:lang.value,task:task.value})
-  show('name',marks[0][2]);show('scale','0.09 m')
-  heights=shown=[0,0];mark=elapsed=view=0
-  for(const k of ['ours','old']){show(k,'0 cm');show(k+'Pages','0 pages')}
-  show('result','')
-  requestDraw()
+  sync()
 }
 worker.onmessage=({data:d})=>{
   if(d.id!==id)return
   if(d.sample){
     sampleInfo=d
-    words=d.sample.split(/\s+/).filter(w=>w.length>2 && w.length<10)
-    if(!words.length)words=[d.sample.slice(0,6)]
-    hold.disabled=!rates
-    requestDraw()
-  }else if(active)count(d.bytes)
+    sync()
+    return
+  }
+  if(!active)return
+  const first=!total
+  if(first){
+    show('language',languages[lang.value]+'.')
+    words=sampleInfo.sample.split(/\s+/).filter(w=>w.length>2 && w.length<10)
+    if(!words.length)words=[sampleInfo.sample.slice(0,6)]
+    mark=view=0
+    changed=start-650
+    show('name',marks[0][2]);show('scale','0.09 m')
+  }
+  total=base+d.bytes
+  count(total)
+  if(first)shown=heights
+  if(elapsed>=8){
+    stop()
+    resting=true
+    remaining=2000
+    if(reduced.matches)playing=false
+    sync()
+  }
+  requestDraw()
 }
-fetch('rates.json').then(r=>r.json()).then(r=>{rates=r;if(sampleInfo)hold.disabled=false})
-lang.onchange=task.onchange=prepare
+fetch('rates.json').then(r=>r.json()).then(r=>{rates=r;sync()})
+hold.onclick=()=>{
+  playing=!playing
+  if(playing && reduced.matches && resting)prepare()
+  else sync()
+}
+lang.onchange=task.onchange=e=>{
+  if(e.target===task)job=task.value
+  automatic=false
+  playing=!reduced.matches || playing
+  prepare()
+}
+new IntersectionObserver(([entry])=>{visible=entry.intersectionRatio>0;sync()},{threshold:.001}).observe(document.querySelector('header'))
 prepare()
-function begin(){
-  if(active){stop();return}
-  active=true;latched=false
-  start=press=performance.now()
-  mark=view=0;changed=start-650
-  shown=[0,0]
-  show('name',marks[0][2]);show('scale','0.09 m')
-  count(0)
-  show('result','')
-  hold.setAttribute('aria-pressed','true')
-  worker.postMessage({id:++id,action:'start'})
-  requestDraw()
-}
-function stop(){
-  if(!active)return
-  active=latched=false
-  worker.postMessage({id:++id,action:'stop'})
-  hold.setAttribute('aria-pressed','false')
-  count(lastBytes)
-  const beaten=marks.filter(a=>heights[1]>a[1]).pop()
-  show('result',elapsed.toFixed(1)+' seconds. Tez: '+height(heights[1])+(beaten?', taller than '+beaten[3]:'')+'. The old library: '+height(heights[0])+'.')
-  requestDraw()
-}
-function release(){
-  if(!active)return
-  if(performance.now()-press<250)latched=true
-  else stop()
-}
-hold.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0||hold.disabled)return
-  hold.setPointerCapture(e.pointerId)
-  begin()
-}
-hold.onpointerup=e=>{if(e.isPrimary)release()}
-hold.onpointercancel=stop
-hold.oncontextmenu=e=>e.preventDefault()
-hold.onkeydown=e=>{
-  if([' ','Enter'].includes(e.key)){
-    e.preventDefault()
-    if(!e.repeat){runningKey=e.key;begin()}
+
+const input=$('in'),panel=$('type')
+const scripts=[...S,['en','English letters']]
+const labels='देवनागरी বাংলা ਗੁਰਮੁਖੀ ગુજરાતી ଓଡ଼ିଆ தமிழ் తెలుగు ಕನ್ನಡ മലയാളം සිංහල'.split(' ')
+let source=input.value,selected=0,touched=false,inView=false,cycle
+scripts.forEach(([code,name],i)=>{
+  const button=document.createElement('button')
+  button.innerHTML=labels[i]?'<b lang="'+code+'">'+labels[i]+'</b><small>'+name+'</small>':name
+  button.id="w-"+code
+  button.onclick=()=>{touch();convert(i)}
+  wall.append(button)
+})
+function convert(index){
+  selected=index
+  const from=scriptOf(source)||'en', to=scripts[index][0],blocked=urdu.test(source)
+  Array.from(wall.children).forEach((b,i)=>b.setAttribute('aria-pressed',!blocked && index===i))
+  show('bits',blocked?'Urdu can only be cleaned, not converted.':'')
+  if(!tez || blocked || !source)return
+  const lang=from==='en'?'hi':from
+  const text=from==='en'?tez.text(['roman2indic','-l','hi'],source):source
+  const result=from===to?source:to==='en'?tez.text(['indic2roman','-l',lang],text):
+    lang===to?text:tez.text(['script_convert','-l',lang,'-t',to],text)
+  if(input.value!==result)input.value=result
+  const code=to==='en'?lang:to
+  for(const word of (to==='en'?text:result).trim().split(/\s+/)){
+    if(!word)continue
+    const span=document.createElement('span')
+    for(const bit of tez.text(['syllabify','-l',code],word).trim().split(/\s+/)){
+      const b=document.createElement('b')
+      b.textContent=bit
+      span.append(b)
+    }
+    $('bits').append(span)
   }
 }
-hold.onkeyup=e=>{if(e.key===runningKey){runningKey=null;release()}}
-hold.onclick=e=>{if(!e.detail && !runningKey){begin();release()}}
-window.onblur=stop
-hold.onblur=()=>{if(active&&!latched)stop()}
-document.onvisibilitychange=()=>{if(document.hidden)stop()}
-</script>
-</html>
+function touch(){touched=true;clearInterval(cycle)}
+for(const event of ['pointerdown','focusin','keydown','touchstart'])panel.addEventListener(event,touch)
+input.oninput=()=>{
+  touch()
+  source=input.value
+  convert(scripts.findIndex(([code])=>code===(scriptOf(source)||'en')))
+}
+function rotate(){
+  clearInterval(cycle)
+  if(tez && inView && !document.hidden && !touched && !reduced.matches)
+    cycle=setInterval(()=>convert((selected+1)%scripts.length),1600)
+}
+Tez.load('').then(t=>{tez=t;convert(selected);rotate()})
+new IntersectionObserver(([entry])=>{inView=entry.intersectionRatio>0;rotate()},{threshold:.001}).observe(panel)
+document.onvisibilitychange=()=>{sync();rotate()}
+reduced.onchange=()=>{if(reduced.matches)playing=false;sync();rotate();requestDraw()}
+
+const counters=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting)continue
+    counters.unobserve(target)
+    if(reduced.matches)continue
+    const final=target.textContent,n=Number(final.replace(',','')),digits=final.split('.')[1]?.length||0
+    const begin=performance.now()
+    function step(now){
+      const p=Math.max(0,(now-begin)/850)
+      if(p>=1 || reduced.matches){target.textContent=final;return}
+      target.textContent=(n*(1-(1-p)**3)).toFixed(digits)
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+})
+document.querySelectorAll('[data-count]').forEach(el=>counters.observe(el))
+document.querySelectorAll('article canvas').forEach(illustrate)
+
+</script></html>

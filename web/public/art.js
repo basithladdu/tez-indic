@@ -81,3 +81,61 @@ const ART = {
   ]}
 }
 if (typeof module !== 'undefined') module.exports = ART;
+
+// Each pair shows the old operation on the left and Tez on the right.
+function illustrate(canvas,row){
+  const g=canvas.getContext('2d')
+  g.scale(2,2)
+  function box(x,y,w,h,color=ink){
+    g.fillStyle=color
+    g.fillRect(x,y,w,h)
+  }
+  function letter(x,y,s,color){
+    g.fillStyle=color
+    g.font='bold 22px '+getComputedStyle(document.body).fontFamily
+    g.fillText(s,x,y)
+  }
+  function paint(t){
+    g.clearRect(0,0,150,74)
+    box(64,36,18,3,paper)
+    g.fillStyle=paper
+    g.fill(new Path2D('M76 29L86 37L76 45Z'))
+    if(row===0){
+      box(1,6,54,62)
+      for(let i=0;i<42;i++)box(4+i%6*8,9+Math.floor(i/6)*8,6,6,i===Math.floor(t*42)?red:paper)
+      box(101,18,40,38)
+      for(let i=0;i<4;i++){
+        box(105+i*9,13,4,48)
+        box(96,21+i*9,50,4)
+      }
+      box(105,22,32,30,paper)
+      letter(112,45,'क',ink)
+    }else if(row===1){
+      for(const x of [3,96]){
+        box(x,5,52,64)
+        box(x+3,8,46,58,paper)
+        for(let y=16;y<63;y+=8)box(x+9,y,34,3)
+        box(x-3,12+48*(x===3?t*7%1:t),58,6,deep)
+      }
+    }else{
+      for(let i=0;i<3;i++){
+        box(i*19,22,18,30,i===Math.floor(3*t)?paper:ink)
+        letter(i*19+1,45,'कमल'[i],i===Math.floor(3*t)?ink:paper)
+      }
+      for(let i=0;i<3;i++)box(93+i*3+t*6,27+9*i,15,3,paper)
+      box(111+t*6,20,33,34,ink)
+      letter(118+t*6,45,'క',paper)
+    }
+  }
+  let frame,visible=false
+  function loop(time){
+    paint(reduced.matches?.38:time%2100/2100)
+    if(visible && !reduced.matches)frame=requestAnimationFrame(loop)
+  }
+  function update(){
+    cancelAnimationFrame(frame)
+    loop(performance.now())
+  }
+  reduced.addEventListener('change',update)
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe(canvas)
+}

@@ -6,6 +6,7 @@ onmessage = async ({data: {id, action, lang, task}}) => {
   run = id
   if (action === 'stop') return
   const lib = await library
+  if (id !== run) return
   if (action === 'prepare') {
     const bytes = new Uint8Array(await (await fetch('t/' + lang + '.txt')).arrayBuffer())
     if (id !== run) return

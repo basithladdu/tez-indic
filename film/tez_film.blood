@@ -1,0 +1,382 @@
+/// Tez Indic, the launch film. A flat red, black and cream print; the paper tower grows at the measured speed.
+/// Stage coordinates: 960 x 540 points. The opening (tez_drop.blood) is rendered on its own and joined in front.
+namespace bloodshot.tez_film
+
+priv const RED: ui.Color = ui.Color.srgb(217u8, 15u8, 35u8, 1.0)
+priv const DEEP: ui.Color = ui.Color.srgb(158u8, 11u8, 25u8, 1.0)
+priv const INK: ui.Color = ui.Color.srgb(20u8, 11u8, 10u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(246u8, 235u8, 211u8, 1.0)
+priv const SHADE: ui.Color = ui.Color.srgb(205u8, 188u8, 158u8, 1.0)
+priv const X: u8 = 16u8
+priv const M: u8 = 17u8
+
+// where each part starts, in milliseconds; the beat is 120 a minute
+priv const TEN: u64 = 2500
+priv const TABLE: u64 = 5000
+priv const BLOOD: u64 = 7000
+priv const TOWER: u64 = 8500
+priv const RUN: u64 = 8674
+priv const HIT: u64 = 16250
+priv const NEAR: u64 = 17250
+priv const SIZE: u64 = 19250
+priv const NAMES: u64 = 21250
+priv const LABEL: u64 = 23250
+priv const END: u64 = 26500
+
+// Hindi to Telugu letters, the same 101,402,399-byte file, one core each, middle of five runs (theirs: three):
+// ours 0.233 s, theirs 9.45 s. 4,548 bytes a page of 1,800 letters, 0.1 mm a sheet.
+priv const OURS_M_S: f32 = 9.57
+priv const OLD_M_S: f32 = 0.236
+priv const TIME: f32 = 7.576
+
+priv fn since(t: u64, ms: u64) -> f32 { if t < ms * 1000000 { 0.0 } else { (t - ms * 1000000).to_f32() / 1000000000.0 } }
+/// Fast in, soft stop: 0 to 1 over `len` seconds.
+priv fn out(x: f32, len: f32) -> f32 {
+    let u = ui.clamp01(x / len)
+    let v = 1.0 - u
+    1.0 - v * v * v * v
+}
+priv fn lerp(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+
+priv fn box(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    // cut to the frame, so nothing is drawn outside it
+    let x0 = std.f32.max(x, 0.0)
+    let y0 = std.f32.max(y, 0.0)
+    let x1 = std.f32.min(x + w, 960.0)
+    let y1 = std.f32.min(y + h, 540.0)
+    if x1 - x0 < 0.2 || y1 - y0 < 0.2 { return }
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x0, y0, x1 - x0, y1 - y0), bloodshot.PanelSpec { fill: ink })
+}
+
+/// One line of type. `at`: how far left of `x` it starts, in type sizes.
+priv fn say(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, s: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color, at: f32) {
+    bloodshot.draw_text(mut v, mut stage, key, s, bloodshot.TextSpec { x: x - at * size, y, size_pt: size, face, ink })
+}
+
+/// Height with one decimal, as text.
+priv fn metres(h: f32) -> str { let n = (h * 10.0 + 0.5).to_u64(); "${n / 10}.${n % 10} m" }
+
+/// नमस्ते in ten scripts, one picture each from slot 1. Every one is what Tez answered.
+priv const TENS: [(f32, f32); 10] = [
+    (643.0, 266.0), (1271.0, 309.0), (673.0, 239.0), (708.0, 393.0), (606.0, 285.0),
+    (1225.0, 257.0), (686.0, 341.0), (847.0, 359.0), (780.0, 295.0), (1253.0, 298.0),
+]
+
+priv fn brand(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, s: str, ink: ui.Color) {
+    stage.image(47u32, ui.Rect.new(40.0, 40.0, 56.0, 40.0), 1.0)
+    say(mut v, mut stage, "cap", s, 112.0, 28.0, 50.0, X, ink, 0.0)
+}
+
+priv fn ten(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, RED)
+    let k = std.num.min((t - TEN * 1000000) / 250000000, 9)
+    let at = since(t, TEN + k * 250)
+    let (w, h) = TENS[k]
+    let s = std.f32.min(800.0 / w, 250.0 / h) * lerp(0.94, 1.0, out(at, 0.1))
+    stage.image(1u32 + k.to_u32(), ui.Rect.new(480.0 - w * s * 0.5, 306.0 - h * s * 0.5, w * s, h * s), 1.0)
+    brand(mut v, mut stage, "One word, ten scripts", PAPER)
+    for i in 0..10 { box(mut v, "p$i", 40.0 + i.to_f32() * 88.4, 498.0, 84.4, 8.0, if i <= k { PAPER } else { DEEP }) }
+}
+
+priv fn table(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, PAPER)
+    let at = since(t, TABLE)
+    say(mut v, mut stage, "a", "To split a word, the usual tool", 60.0, 36.0, 56.0, X, INK, 0.0)
+    if at >= 0.25 { say(mut v, mut stage, "b", "opens a table for every letter.", 60.0, 94.0, 56.0, X, RED, 0.0) }
+    let wide: [f32; 3] = [184.0, 192.0, 209.0]
+    for i in 0..3 {
+        let a = at - 0.5 - i.to_f32() * 0.25
+        if a >= 0.0 {
+            let x = 60.0 + i.to_f32() * 288.0
+            let g = 0.56
+            stage.image(49u32 + i.to_u32(), ui.Rect.new(x + 132.0 - wide[i] * g * 0.5, 196.0, wide[i] * g, 195.0 * g), 1.0)
+            let h = 172.0 * out(a, 0.2)
+            box(mut v, "t$i", x, 326.0, 264.0, h, INK)
+            for r in 0..8 {
+                for c in 0..5 {
+                    let ry = 330.0 + r.to_f32() * 21.0
+                    if ry + 18.0 < 326.0 + h {
+                        box(mut v, "c$i-$r-$c", x + 4.0 + c.to_f32() * 51.6, ry, 49.4, 18.6, if r == i + 2 && c == 3 { RED } else { PAPER })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The names of the 17 languages, one picture each from slot 23: width and height.
+priv const NAME: [(f32, f32); 17] = [
+    (245.0, 150.0), (329.0, 124.0), (332.0, 164.0), (303.0, 116.0), (344.0, 190.0), (516.0, 116.0),
+    (293.0, 132.0), (306.0, 166.0), (263.0, 172.0), (267.0, 137.0), (436.0, 163.0), (373.0, 135.0),
+    (311.0, 135.0), (385.0, 177.0), (277.0, 135.0), (417.0, 169.0), (171.0, 103.0),
+]
+
+priv fn blood(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let at = since(t, BLOOD)
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, INK)
+    if at < 0.75 {
+        say(mut v, mut stage, "a", "So we wrote it again", 480.0, 214.0, 84.0, X, PAPER, 3.3643)
+        return
+    }
+    let b = at - 0.75
+    say(mut v, mut stage, "in", "in", 60.0, 18.0, 110.0, X, PAPER, 0.0)
+    say(mut v, mut stage, "b", "BLOOD", 480.0, 46.0, 410.0, X, RED, 1.0613)
+    // it runs down from the letters until the frame is red
+    for i in 0..16 {
+        let k = i.to_f32()
+        let wide: f32 = 61.0
+        let slow = 0.12 * ((i * 7) % 16).to_f32() / 16.0
+        let u = ui.clamp01((b - 0.32 - slow) / 0.30)
+        let len = 640.0 * u * u
+        if len > 0.0 {
+            let cap = std.f32.min(60.0, len)
+            if len > 60.0 { box(mut v, "d$i", k * 60.0, 0.0, wide, len - 30.0, RED) }
+            if len < 560.0 {
+                let y = std.f32.max(len - 60.0, 0.0)
+                let _ = bloodshot.draw_panel(mut v, "e$i", ui.Rect.new(k * 60.0, y, 60.0, std.f32.min(cap, 540.0 - y)), bloodshot.PanelSpec { fill: RED, radius: cap * 0.5 })
+            }
+        }
+    }
+}
+
+priv const FRAME: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 960.0, h: 540.0 }
+/// The paper pile: one tall picture of a stack, cut off at its height.
+priv fn pile(mut stage: bloodshot.Stage, x: f32, w: f32, base: f32, h: f32) {
+    let top = std.f32.max(base - h, 0.0)
+    if h > 0.3 && x < 960.0 { stage.image_clipped(52u32, ui.Rect.new(x, base - 700.0, w, 700.0), ui.Rect.new(x, top, std.f32.min(w, 960.0 - x), base - top), 1.0, false) }
+}
+
+/// A drawing that stands on the ground, `x` is its middle.
+priv fn stand(mut stage: bloodshot.Stage, slot: u32, x: f32, base: f32, h: f32, ratio: f32) {
+    let w = h * ratio
+    if x + w * 0.5 > 0.0 && x - w * 0.5 < 960.0 && h > 1.0 { stage.image_clipped(slot, ui.Rect.new(x - w * 0.5, base - h, w, h), FRAME, 1.0, false) }
+}
+
+priv fn tower(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, RED)
+    let ran = ui.clamp01(since(t, RUN) / TIME) * TIME
+    let ours = OURS_M_S * ran
+    let old = OLD_M_S * ran
+    // the camera backs away to keep the tower in the picture, then walks up to the small pile
+    let z = bloodshot.ramp(t, bloodshot.ms(NEAR), bloodshot.ms(600))
+    let go = z * z * (3.0 - 2.0 * z)
+    let far = 330.0 / std.f32.sqrt(64.0 + ours * ours)
+    let px = far * std.f32.exp(go * std.f32.ln(150.0 / far))
+    let grow = px / far
+    let base: f32 = 486.0
+    let pan = lerp(0.0, 190.0, go)
+    let back = 1.0 + 0.25 * ui.clamp01(px / 41.25) + 0.6 * go
+    stage.image_clipped(46u32, ui.Rect.new(480.0 - 480.0 * back, base + 2.0 - 486.0 * back, 960.0 * back, 486.0 * back), FRAME, 1.0, false)
+    box(mut v, "ground", 0.0, base, 960.0, 540.0 - base, INK)
+    let mid = lerp(470.0, 470.0 + 320.0 * grow, go)
+    // each one stands beside the tower, further out the taller it is
+    let put: [(u32, f32, f32, f32); 4] = [(44u32, 72.5, 0.22, 1.02), (40u32, 56.0, 0.76, 0.62), (45u32, 20.0, 0.64, 0.30), (48u32, 2.75, 1.53, 0.98)]
+    for (slot, m, ratio, side) in put { stand(mut stage, slot, mid + 84.0 + side * m * px, base, m * px, ratio) }
+    if mid < 1100.0 { pile(mut stage, mid - 62.0, 124.0, base, ours * px) }
+    let ox = 230.0 + pan
+    let ow = lerp(124.0, 190.0, go)
+    pile(mut stage, ox - ow * 0.5, ow, base, old * px)
+    stand(mut stage, 42u32, ox - ow * 0.5 - 0.42 * px - 6.0, base, 1.65 * px, 0.32)
+    if go < 0.02 {
+        // sheets in the air, falling onto the pile
+        if ran > 0.0 && ran < TIME - 0.01 {
+            for i in 0..26 {
+                let k = i.to_f32()
+                let f = ran * (1.5 + ((i * 7) % 5).to_f32() * 0.16) + ((i * 37) % 26).to_f32() / 26.0
+                let u = f - std.f32.floor(f)
+                let top = base - ours * px
+                let y = lerp(top - 170.0, top - 4.0, u * u)
+                let x = mid + (((i * i * 7 + i * 5) % 13).to_f32() - 6.0) * 13.0 * (1.0 - u * u)
+                let turn = k * 1.7 + u * (3.0 + (i % 3).to_f32())
+                let c = std.f32.cos(turn)
+                let s = std.f32.sin(turn)
+                let hw: f32 = 13.0
+                let hh = 8.0 * (0.35 + 0.65 * std.f32.abs(std.f32.sin(turn * 1.3)))
+                if y > 14.0 {
+                    let q = [ui.canvas.Pt { x: x - hw * c + hh * s, y: y - hw * s - hh * c }, ui.canvas.Pt { x: x + hw * c + hh * s, y: y + hw * s - hh * c },
+                        ui.canvas.Pt { x: x + hw * c - hh * s, y: y + hw * s + hh * c }, ui.canvas.Pt { x: x - hw * c - hh * s, y: y - hw * s + hh * c }]
+                    stage.fill_quad_gradient(q, [PAPER, PAPER, PAPER, PAPER], 1.0)
+                }
+            }
+        }
+        // counters change 15 times a second, so the shutter never mixes two numbers
+        let whole = ((t + 7000000) * 15 / 1000000000).to_f32() / 15.0
+        let tick = if ran >= TIME { ran } else { ui.clamp01((whole - 8.674) / TIME) * TIME }
+        if t < bloodshot.ms(HIT) {
+            say(mut v, mut stage, "ti", "Hindi into Telugu letters, real speed", 40.0, 24.0, 26.0, M, PAPER, 0.0)
+        } else {
+            say(mut v, mut stage, "ti", "A pile as tall as Qutub Minar", 40.0, 16.0, 38.0, X, PAPER, 0.0)
+        }
+        say(mut v, mut stage, "n1", metres(OURS_M_S * tick), 40.0, 54.0, 120.0, X, PAPER, 0.0)
+        say(mut v, mut stage, "n1b", "of pages by Tez Indic", 44.0, 176.0, 26.0, M, PAPER, 0.0)
+        say(mut v, mut stage, "n2", metres(OLD_M_S * tick), 40.0, 262.0, 60.0, X, PAPER, 0.0)
+        say(mut v, mut stage, "n2b", "by the usual tool", 44.0, 324.0, 22.0, M, PAPER, 0.0)
+    } else if go > 0.98 {
+        say(mut v, mut stage, "o1", "The usual tool got this far.", 40.0, 24.0, 64.0, X, PAPER, 0.0)
+        say(mut v, mut stage, "o2", metres(old), 560.0, 196.0, 150.0, X, PAPER, 0.0)
+        say(mut v, mut stage, "o3", "Same 101 MB file, one core each. 1 page = 1,800 letters, 1 sheet = 0.1 mm.", 40.0, 500.0, 17.0, M, PAPER, 0.0)
+    }
+}
+
+priv fn size(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let at = since(t, SIZE)
+    let small = at >= 1.25
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, PAPER)
+    let fall = std.f32.max(at - 0.75, 0.0)
+    for i in 0..260 {
+        let c = (i % 26).to_f32()
+        let r = (i / 26).to_f32()
+        if at * 3.4 < c / 26.0 { continue }
+        let wait = ((i * 37) % 26).to_f32() * 0.005
+        let f = std.f32.max(fall - wait, 0.0)
+        let y = 40.0 + r * 34.0 + if i == 0 { 0.0 } else { 3000.0 * f * f }
+        if y < 540.0 { box(mut v, "s$i", 40.0 + c * 34.0, y, 30.0, 30.0, if i == 0 { RED } else { INK }) }
+    }
+    if !small && fall < 0.12 {
+        say(mut v, mut stage, "a", "160 MB to install the usual tool", 40.0, 404.0, 62.0, X, INK, 0.0)
+    } else if small {
+        say(mut v, mut stage, "b", "0.6 MB", 40.0, 150.0, 250.0, X, RED, 0.0)
+        say(mut v, mut stage, "c", "Ours is one small file.", 40.0, 404.0, 62.0, X, INK, 0.0)
+    }
+}
+
+priv fn names(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let at = since(t, NAMES)
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, INK)
+    // rows of 6, 6 and 5
+    for i in 0..17 {
+        let a = at - i.to_f32() * 0.05
+        if a > 0.0 {
+            let row = i / 6
+            let n: u64 = if row == 2 { 5 } else { 6 }
+            let cell = 900.0 / n.to_f32()
+            let (w, h) = NAME[i]
+            let s = std.f32.min(if i == 16 { 0.62 } else { 0.42 }, (cell - 14.0) / w) * lerp(1.35, 1.0, out(a, 0.18))
+            let x = 30.0 + cell * ((i % 6).to_f32() + 0.5)
+            let y = 78.0 + row.to_f32() * 92.0
+            stage.image(23u32 + i.to_u32(), ui.Rect.new(x - w * s * 0.5, y - h * s * 0.5, w * s, h * s), 1.0)
+        }
+    }
+    if at >= 0.75 { say(mut v, mut stage, "a", "17 languages.", 40.0, 322.0, 92.0, X, RED, 0.0) }
+    if at >= 1.0 { say(mut v, mut stage, "b", "Same answers in 159 of 159 tests.", 40.0, 412.0, 62.0, X, PAPER, 0.0) }
+}
+
+priv fn label(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let at = since(t, LABEL)
+    box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, RED)
+    let g = lerp(1.25, 1.0, out(at, 0.25))
+    stage.image(47u32, ui.Rect.new(480.0 - 98.0 * g, 112.0 - 70.0 * g, 196.0 * g, 140.0 * g), 1.0)
+    say(mut v, mut stage, "a", "Tez Indic", 480.0, 176.0, 150.0, X, PAPER, 1.4350)
+    if at >= 0.5 { say(mut v, mut stage, "b", "Indian language tools, made fast in Blood", 480.0, 330.0, 32.0, M, PAPER, 7.6133) }
+    if at >= 1.0 {
+        let _ = bloodshot.draw_panel(mut v, "pill", ui.Rect.new(326.0, 392.0, 308.0, 62.0), bloodshot.PanelSpec { fill: INK })
+        say(mut v, mut stage, "c", "tez.wedevit.in", 480.0, 397.0, 42.0, X, PAPER, 2.4275)
+    }
+    if at >= 1.0 { say(mut v, mut stage, "d", "Rules and tables from indic-nlp-library by Anoop Kunchukuttan", 480.0, 492.0, 18.0, M, PAPER, 11.7040) }
+}
+
+@derive(Copy)
+pub struct Film { pub on: bool }
+
+impl bloodshot.Painter for Film {
+    fn draw(r: Film, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let root = v.style(ui.Style { bg: .Some(PAPER) })
+        v.stack("root", ui.Box { style: root, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let ms = t / 1000000
+            if ms < TEN { box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, PAPER) }
+            else if ms < TABLE { ten(t, mut stage, mut v) }
+            else if ms < BLOOD { table(t, mut stage, mut v) }
+            else if ms < TOWER { blood(t, mut stage, mut v) }
+            else if ms < SIZE { tower(t, mut stage, mut v) }
+            else if ms < NAMES { size(t, mut stage, mut v) }
+            else if ms < LABEL { names(t, mut stage, mut v) }
+            else { label(t, mut stage, mut v) }
+        }
+    }
+}
+
+priv fn pictures() -> Vec<bloodshot.ImageSpec> {
+    let list: [(u32, str); 35] = [(1u32, "mhi"), (2u32, "mta"), (3u32, "mbn"), (4u32, "mte"), (5u32, "mgu"), (6u32, "mml"), (7u32, "mpa"), (8u32, "mkn"), (9u32, "mor"), (10u32, "msi"),
+        (23u32, "nhi"), (24u32, "nte"), (25u32, "nta"), (26u32, "nbn"), (27u32, "ngu"), (28u32, "nml"), (29u32, "npa"), (30u32, "nor"), (31u32, "nkn"), (32u32, "nmr"), (33u32, "nas"), (34u32, "nkK"), (35u32, "nne"), (36u32, "nsa"), (37u32, "nsd"), (38u32, "nsi"), (39u32, "nur"),
+        (40u32, "charminar"), (45u32, "coconut"), (42u32, "person"), (44u32, "qutub"), (46u32, "city"), (47u32, "bolt"), (48u32, "elephant"), (49u32, "l0")]
+    let all: Vec<bloodshot.ImageSpec> = []
+    for (slot, name) in list { all.push(bloodshot.ImageSpec { slot, path: "assets/tez/$name.png" }) }
+    all.push(bloodshot.ImageSpec { slot: 50u32, path: "assets/tez/l1.png" })
+    all.push(bloodshot.ImageSpec { slot: 51u32, path: "assets/tez/l2.png" })
+    all.push(bloodshot.ImageSpec { slot: 52u32, path: "assets/tez/pile.png" })
+    all
+}
+
+priv fn sound() -> audio.Buffer {
+    let tr = audio.sfx.Track.new(bloodshot.ms(END), 48000u32)
+    tr.stamp_thunk(bloodshot.ms(1000), 0.2, 0.6)
+    tr.stamp_thunk(bloodshot.ms(1250), 0.2, 0.7)
+    for i in 0..10 { tr.key_tick(bloodshot.ms(TEN + i * 250), -0.3 + i.to_f32() * 0.06, 0.6) }
+    for i in 0..3 { tr.page_flip(bloodshot.ms(TABLE + 500 + i * 250), -0.3 + i.to_f32() * 0.3, 0.7) }
+    tr.add_cinema_impact(7.75, 0.8, -9.0)
+    tr.add_anticipation_riser(16.25, 7.0, -17.0)
+    // one tick for every 25,000 pages, the true rhythm of the tower
+    let i: u64 = 0
+    while i < 29 {
+        tr.ticker_tick(bloodshot.ms(RUN) + i * 261233000, 1.0 + i.to_f64() * 0.02, 0.3)
+        i += 1
+    }
+    tr.add_cinema_impact(16.25, 1.0, -6.0)
+    tr.stamp_thunk(bloodshot.ms(NEAR + 600), 0.0, 0.7)
+    tr.wipe_zip(bloodshot.ms(SIZE), 300.0, 0.0, 0.4)
+    tr.add_cinema_impact(20.5, 0.8, -11.0)
+    for i in 0..17 { tr.key_tick(bloodshot.ms(NAMES) + i * 50000000, -0.6 + i.to_f32() * 0.07, 0.45) }
+    tr.stamp_thunk(bloodshot.ms(NAMES + 750), 0.0, 0.6)
+    tr.stamp_thunk(bloodshot.ms(NAMES + 1000), 0.0, 0.6)
+    tr.add_cinema_impact(23.25, 0.8, -7.0)
+    tr.key_tick(bloodshot.ms(LABEL + 500), 0.0, 0.5)
+    tr.stamp_thunk(bloodshot.ms(LABEL + 1000), 0.0, 0.5)
+    tr.master_clean(-16.0, -1.6)
+}
+
+priv fn build_scene(wav: Option<str>) -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file("assets/tez/AnekX.ttf", X)
+    let _ = bloodshot.register_font_file("assets/tez/AnekM.ttf", M)
+    let seq = bloodshot.Seq.new()
+    for (name, at) in [("Drop", 0u64), ("Ten", TEN), ("Table", TABLE), ("Blood", BLOOD), ("Tower", TOWER), ("Size", SIZE), ("Names", NAMES), ("Label", LABEL)] {
+        seq.seek(bloodshot.ms(at))
+        let _ = seq.beat(name)
+    }
+    seq.seek(bloodshot.ms(END))
+    let clips: Vec<bloodshot.AudioClip> = match wav {
+        .Some(path) => { bloodshot.write_wav_i16(path, sound())?; [bloodshot.AudioClip.single(path)] }
+        .None => []
+    }
+    let cuts: Vec<u64> = []
+    for k in 0..10 { cuts.push(bloodshot.ms(TEN + k * 250)) }
+    for at in [TABLE, BLOOD, BLOOD + 750, TOWER, SIZE, NAMES, LABEL] { cuts.push(bloodshot.ms(at)) }
+    bloodshot.Scene<Film> {
+        title: "Tez Indic", duration_ns: bloodshot.ms(END), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(8u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: Film { on: true }
+        fonts: [bloodshot.FontSpec { slot: X, spec: "assets/tez/AnekX.ttf" }, bloodshot.FontSpec { slot: M, spec: "assets/tez/AnekM.ttf" }]
+        images: pictures(), audio: clips, cuts
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() { return bloodshot.run_scene_cli(build_scene(.None)?, opts) }
+        bloodshot.run_scene_cli(build_scene(.Some("target/tez_film.wav"))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("Tez Indic: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

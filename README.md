@@ -13,6 +13,8 @@ Four ways to use it:
 
 See it race: **[tez.wedevit.in](https://tez.wedevit.in)** (source in `web/`).
 
+The launch film is written in Blood too, with Bloodshot (source in `film/`).
+
 16 language codes (hi mr sa kK ne sd bn as pa gu or ta te kn ml si) and Urdu. The 11 word models are inside.
 
 ## Use
