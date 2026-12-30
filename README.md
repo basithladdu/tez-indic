@@ -15,10 +15,10 @@ Four ways to use it:
 
 ## Use
 
-Files for Windows, Linux and ARM Linux are under [Releases](https://github.com/basithladdu/tez-indic/releases).
+Files for Windows, Linux and ARM Linux are on the [packages branch](https://github.com/basithladdu/tez-indic/tree/packages).
 
 ```sh
-pip install https://github.com/basithladdu/tez-indic/releases/download/v0.92.1/tez_indic-0.92.1-py3-none-manylinux_2_34_x86_64.whl
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.1-py3-none-manylinux_2_34_x86_64.whl
 tez normalize -l hi in.txt out.txt
 cat in.txt | tez tokenize -l ta - -
 tez --help
