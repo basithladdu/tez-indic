@@ -9,7 +9,9 @@ Four ways to use it:
 - **`tez`**, one program with all 11 commands. No Python needed.
 - **`tez_indic`**, a Python package with the same functions, plus versions that take a whole list and use every core.
 - **`tez_indic.speed_up()`**, one line that makes code already using `indicnlp` fast.
-- **`web/`**, a page to try it on your own text and files, which stay on your device.
+- **`files/`**, a page to use it on your own text and files, which stay on your device.
+
+See it race: **[tez.wedevit.in](https://tez.wedevit.in)** (source in `web/`).
 
 16 language codes (hi mr sa kK ne sd bn as pa gu or ta te kn ml si) and Urdu. The 11 word models are inside.
 
@@ -91,8 +93,8 @@ Copied as they are: the ITRANS spelling `L^i` cannot be read back, the relaxed n
 ## Build
 
 `./build.sh` for this computer, `tools/all-systems.sh` for Linux, ARM Linux and Windows,
-`python3 tools/wheels.py` for the packages, `tools/web.sh` for the page in `web/` (serve that folder
-with any web server; everything runs in the browser).
+`python3 tools/wheels.py` for the packages, `tools/web.sh` for the pages in `files/` and
+`web/public/` (serve either folder with any web server; everything runs in the browser).
 
 ## Credit
 

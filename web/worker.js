@@ -1,18 +1,24 @@
-importScripts('tez.js');
-const root = new URL('.', location.href).href, ready = Tez.load(root);
-onmessage = async ({ data: { id, args, bytes, model } }) => {
-  try {
-    const tez = await ready, job = tez.open(args, model ? await unbase(root + 'models/' + model + '.txt') : undefined);
-    let run, ms = 0;
-    // pieces that end at a line, so a large file needs little memory
-    const parts = [];
-    for (let at = 0; at < bytes.length;) {
-      let e = Math.min(at + (8 << 20), bytes.length);
-      if (e < bytes.length) { const nl = bytes.lastIndexOf(10, e); e = nl > at ? nl + 1 : (bytes.indexOf(10, e) + 1 || bytes.length); }
-      run = tez.lines(job, bytes.subarray(at, e)); parts.push(run.out); ms += run.ms; at = e;
-      postMessage({ id, done: at / bytes.length });
+export default {
+  fetch(request) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Not allowed', {status: 405})
+    const url = new URL(request.url)
+    if (url.protocol === 'http:') return Response.redirect(url.href.replace('http:', 'https:'), 301)
+    const file = Object.hasOwn(FILES, url.pathname) ? FILES[url.pathname] : url.pathname === '/' ? FILES['/index.html'] : null
+    if (!file) return new Response('Page not found', {status: 404})
+    const [body, type, etag] = file, size = body.byteLength
+    const headers = {'content-type': type, etag, 'cache-control': type.startsWith('text/html') ? 'no-cache, no-transform' : 'public, max-age=300',
+      'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN'}
+    if (type === 'video/mp4') headers['accept-ranges'] = 'bytes'
+    if (request.headers.get('if-none-match')?.replace('W/', '') === etag) return new Response(null, {status: 304, headers})
+    const send = (data, status) => new Response(request.method === 'HEAD' ? null : data, {status, headers})
+    // Safari plays video only if it can ask for a part of the file
+    const part = type === 'video/mp4' && /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '')
+    if (part && (part[1] || part[2])) {
+      const start = part[1] ? +part[1] : Math.max(0, size - part[2]), end = part[1] && part[2] ? Math.min(+part[2], size - 1) : size - 1
+      if (start > end) return new Response(null, {status: 416, headers: {'content-range': `bytes */${size}`}})
+      headers['content-range'] = `bytes ${start}-${end}/${size}`
+      return send(body.slice(start, end + 1), 206)
     }
-    tez.x.tez_close(job);
-    postMessage({ id, out: new Blob(parts), ms });
-  } catch (e) { postMessage({ id, error: e.message }); }
-};
+    return send(body, 200)
+  }
+}
