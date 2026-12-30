@@ -58,7 +58,7 @@ At its measured speed the original would need about 26 minutes for the syllables
 |---|---:|---:|
 | what you install | 160 MB, 31 Python packages | 0.6 MB, one file |
 | start and clean one word | 401 ms | 1.5 ms |
-| memory for one word | 105 MB | not measured apart from the start-up |
+| memory for one word | 105 MB | 14 MB |
 
 Splitting words into parts also needs word models: 7 MB with ours, a 209 MB download (which holds other data too) with the original.
 
