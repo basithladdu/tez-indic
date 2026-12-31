@@ -1,0 +1,14 @@
+# Tries https://tez.wedevit.in in Firefox's and Safari's engines, after a change to the page.
+name: page
+on:
+  push: { branches: [main], paths: ['web/**', 'tests/page.js', '.github/workflows/page.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+      - run: npm install --no-save --ignore-scripts playwright@1.63.0 && npx playwright install --with-deps firefox webkit
+      - run: node tests/page.js https://tez.wedevit.in firefox webkit
