@@ -144,10 +144,10 @@ textarea{font-size:28px}
 <section class="mid" id="get">
 <h2>Get Tez</h2>
 <p>Works on its own. You don't need indic-nlp-library.</p>
-<div class="tabs" role="group" aria-label="Your computer"><button data-os="manylinux_2_34_x86_64">Linux</button><button data-os="win_amd64">Windows</button><button data-os="manylinux_2_34_aarch64">Linux on ARM</button></div>
+<div class="tabs" role="group" aria-label="Your computer"><button data-os="manylinux_2_17_x86_64">Linux</button><button data-os="win_amd64">Windows</button><button data-os="macosx_11_0_arm64">Mac</button><button data-os="macosx_11_0_x86_64">Mac (Intel)</button><button data-os="manylinux_2_17_aarch64">Linux on ARM</button></div>
 <div class="code"><code id="pip"></code><button data-copy="pip">Copy</button></div>
 <div class="go"><a class="btn main" href="https://github.com/basithladdu/tez-indic"><img class="mono" src="logos/github.svg" width="26" height="26" alt="">Get the code</a><a class="btn" href="/guide">Read the guide</a></div>
-<p class="small">Needs Python 3.8 or newer. There is no Mac version yet.</p>
+<p class="small">Needs Python 3.8 or newer.</p>
 </section>
 
 <section style="padding-top:0"><div class="card two">
@@ -177,7 +177,7 @@ textarea{font-size:28px}
 <details><summary>Is the output really the same?</summary><p>Yes. We ran every command and option through both, on real text and on random text made to break them. In four places indic-nlp-library has a bug, and there Tez gives the right answer instead. <a href="/guide#8-where-the-answers-differ">See the four</a>.</p></details>
 <details><summary>How fast is each job?</summary><table><tr><th>Job</th><th>indic-nlp-library</th><th>Tez</th><th>Faster</th></tr><tr><td>Split into syllables</td><td>3,123 ms</td><td>2.7 ms</td><td><b>1,134×</b></td></tr><tr><td>Change the script</td><td>133 ms</td><td>4.0 ms</td><td><b>34×</b></td></tr><tr><td>From English letters</td><td>79 ms</td><td>2.5 ms</td><td><b>31×</b></td></tr><tr><td>To English letters</td><td>71 ms</td><td>3.1 ms</td><td><b>23×</b></td></tr><tr><td>One script for all</td><td>60 ms</td><td>3.3 ms</td><td><b>19×</b></td></tr><tr><td>Split words into parts</td><td>169 ms</td><td>9.0 ms</td><td><b>16×</b></td></tr><tr><td>Split off punctuation</td><td>50 ms</td><td>4.8 ms</td><td><b>10×</b></td></tr><tr><td>Put punctuation back</td><td>98 ms</td><td>10.9 ms</td><td><b>8.9×</b></td></tr><tr><td>Clean the text</td><td>22 ms</td><td>3.3 ms</td><td><b>6.6×</b></td></tr><tr><td>One sentence per line</td><td>23 ms</td><td>6.3 ms</td><td><b>3.3×</b></td></tr></table><p class="small">The middle one of 17 languages, one core, 0.05 to 1 MB of text. Syllables gain so much because indic-nlp-library opens a table for every letter. <a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">Every number</a>.</p></details>
 <details><summary>Isn't anything faster than Python?</summary><p>Mostly, yes. So we raced the tools written in Rust too. The fastest one we found took 16 ms to change the script of 1 MB. Tez took 3.5 ms. They know more scripts than Tez does.</p></details>
-<details><summary>What can't it do?</summary><p>It has no Mac version, needs Linux from about 2022 or later, and hasn't been tried on a real Windows PC yet. One short sentence at a time gains little, so give it a list or a file. It doesn't translate.</p></details>
+<details><summary>What can't it do?</summary><p>One short sentence at a time gains little, so give it a list or a file. It doesn't translate.</p></details>
 </div></section>
 
 <section class="red mid">
@@ -225,10 +225,10 @@ document.querySelectorAll('[data-copy]').forEach(button=>button.onclick=async()=
 const systems=[...document.querySelectorAll('[data-os]')]
 function system(chosen){
   for(const b of systems)b.setAttribute('aria-pressed',b===chosen)
-  show('pip','pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-'+chosen.dataset.os+'.whl')
+  show('pip','pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-'+chosen.dataset.os+'.whl')
 }
 for(const b of systems)b.onclick=()=>system(b)
-system(systems[/Windows/.test(navigator.userAgent)?1:0])
+system(systems[/Windows/.test(navigator.userAgent)?1:/Macintosh|iPhone|iPad/.test(navigator.userAgent)?2:0])
 
 const marks=[
  ['chai',.09,'Cutting chai','a cutting-chai glass',0],

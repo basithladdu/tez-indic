@@ -1,7 +1,7 @@
 # Installs the published package on real Linux, Windows and Mac machines, and compares it with indic-nlp-library there.
 name: test
 on:
-  push: { branches: [main] }
+  push: { branches: [main], paths-ignore: ['web/**', 'docs/**', '*.md'] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
