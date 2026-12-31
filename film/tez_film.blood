@@ -23,10 +23,11 @@ priv const NAMES: u64 = 21250
 priv const LABEL: u64 = 23250
 priv const END: u64 = 26500
 
-// Hindi to Telugu letters, the same 101,402,399-byte file, one core each, middle of five runs (theirs: three):
-// ours 0.233 s, theirs 9.45 s. 4,548 bytes a page of 1,800 letters, 0.1 mm a sheet.
+// 100 MB of Wikipedia in 10 languages, cleaned, split into words, in one script, one core each (tests/ready_for_ai.py):
+// ours 0.73 s, theirs 12.8 s, both the middle of two sessions. 21,372 pages of 1,800 letters, 0.1 mm a sheet: 2.137 m.
+// So 2.93 and 0.167 m a second. The film shows both 3.27 times faster, to end at Qutub Minar.
 priv const OURS_M_S: f32 = 9.57
-priv const OLD_M_S: f32 = 0.236
+priv const OLD_M_S: f32 = 0.546
 priv const TIME: f32 = 7.576
 
 priv fn since(t: u64, ms: u64) -> f32 { if t < ms * 1000000 { 0.0 } else { (t - ms * 1000000).to_f32() / 1000000000.0 } }
@@ -81,7 +82,7 @@ priv fn ten(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.Preview
 priv fn table(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
     box(mut v, "bg", 0.0, 0.0, 960.0, 540.0, PAPER)
     let at = since(t, TABLE)
-    say(mut v, mut stage, "a", "To split a word, the usual tool", 60.0, 36.0, 56.0, X, INK, 0.0)
+    say(mut v, mut stage, "a", "To find syllables, indic-nlp-library", 60.0, 36.0, 56.0, X, INK, 0.0)
     if at >= 0.25 { say(mut v, mut stage, "b", "opens a table for every letter.", 60.0, 94.0, 56.0, X, RED, 0.0) }
     let wide: [f32; 3] = [184.0, 192.0, 209.0]
     for i in 0..3 {
@@ -161,7 +162,7 @@ priv fn tower(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.Previ
     let z = bloodshot.ramp(t, bloodshot.ms(NEAR), bloodshot.ms(600))
     let go = z * z * (3.0 - 2.0 * z)
     let far = 330.0 / std.f32.sqrt(64.0 + ours * ours)
-    let px = far * std.f32.exp(go * std.f32.ln(150.0 / far))
+    let px = far * std.f32.exp(go * std.f32.ln(56.0 / far))
     let grow = px / far
     let base: f32 = 486.0
     let pan = lerp(0.0, 190.0, go)
@@ -203,18 +204,19 @@ priv fn tower(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.Previ
         let whole = ((t + 7000000) * 15 / 1000000000).to_f32() / 15.0
         let tick = if ran >= TIME { ran } else { ui.clamp01((whole - 8.674) / TIME) * TIME }
         if t < bloodshot.ms(HIT) {
-            say(mut v, mut stage, "ti", "Hindi into Telugu letters, real speed", 40.0, 24.0, 26.0, M, PAPER, 0.0)
+            say(mut v, mut stage, "ti", "10 languages, made ready for AI", 40.0, 24.0, 24.0, M, PAPER, 0.0)
+            say(mut v, mut stage, "sp", "Both shown 3.3× faster than real", 40.0, 500.0, 17.0, M, PAPER, 0.0)
         } else {
             say(mut v, mut stage, "ti", "A pile as tall as Qutub Minar", 40.0, 16.0, 38.0, X, PAPER, 0.0)
         }
         say(mut v, mut stage, "n1", metres(OURS_M_S * tick), 40.0, 54.0, 120.0, X, PAPER, 0.0)
         say(mut v, mut stage, "n1b", "of pages by Tez Indic", 44.0, 176.0, 26.0, M, PAPER, 0.0)
         say(mut v, mut stage, "n2", metres(OLD_M_S * tick), 40.0, 262.0, 60.0, X, PAPER, 0.0)
-        say(mut v, mut stage, "n2b", "by the usual tool", 44.0, 324.0, 22.0, M, PAPER, 0.0)
+        say(mut v, mut stage, "n2b", "by indic-nlp-library", 44.0, 324.0, 22.0, M, PAPER, 0.0)
     } else if go > 0.98 {
-        say(mut v, mut stage, "o1", "The usual tool got this far.", 40.0, 24.0, 64.0, X, PAPER, 0.0)
+        say(mut v, mut stage, "o1", "indic-nlp-library got this far.", 40.0, 24.0, 64.0, X, PAPER, 0.0)
         say(mut v, mut stage, "o2", metres(old), 560.0, 196.0, 150.0, X, PAPER, 0.0)
-        say(mut v, mut stage, "o3", "Same 101 MB file, one core each. 1 page = 1,800 letters, 1 sheet = 0.1 mm.", 40.0, 500.0, 17.0, M, PAPER, 0.0)
+        say(mut v, mut stage, "o3", "100 MB of Wikipedia: cleaned, split into words, put in one script. One core each. 1 page = 1,800 letters, 1 sheet = 0.1 mm.", 40.0, 500.0, 17.0, M, PAPER, 0.0)
     }
 }
 
@@ -233,7 +235,7 @@ priv fn size(t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.Previe
         if y < 540.0 { box(mut v, "s$i", 40.0 + c * 34.0, y, 30.0, 30.0, if i == 0 { RED } else { INK }) }
     }
     if !small && fall < 0.12 {
-        say(mut v, mut stage, "a", "160 MB to install the usual tool", 40.0, 404.0, 62.0, X, INK, 0.0)
+        say(mut v, mut stage, "a", "160 MB to install indic-nlp-library", 40.0, 404.0, 62.0, X, INK, 0.0)
     } else if small {
         say(mut v, mut stage, "b", "0.6 MB", 40.0, 150.0, 250.0, X, RED, 0.0)
         say(mut v, mut stage, "c", "Ours is one small file.", 40.0, 404.0, 62.0, X, INK, 0.0)
