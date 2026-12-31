@@ -1,5 +1,11 @@
 # What changed
 
+## 0.92.3, 31 December 2026
+
+- New: a version for Macs, both Apple chips and Intel, from macOS 11 on.
+- Linux now only needs glibc 2.17, so it runs on systems from 2012 on. Before, it needed one from about 2021.
+- Fixed: `morph_analyze` in Python could swap a letter for a line end, when the text ended in a line end and had the rare letter ૹ (or its like in other scripts) in it.
+
 ## 0.92.2, 31 December 2026
 
 - **Fixed: `tez ... - >> file` and `tez ... >> file` erased what was already in the file.** If you used 0.92.1 like that, update.

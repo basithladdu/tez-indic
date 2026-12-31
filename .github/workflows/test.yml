@@ -1,0 +1,32 @@
+# Installs the published package on real Linux, Windows and Mac machines, and compares it with indic-nlp-library there.
+name: test
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: ubuntu-latest, system: manylinux_2_17_x86_64 }
+          - { on: ubuntu-24.04-arm, system: manylinux_2_17_aarch64 }
+          - { on: windows-latest, system: win_amd64 }
+          - { on: macos-latest, system: macosx_11_0_arm64 }
+          - { on: macos-15-intel, system: macosx_11_0_x86_64 }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    defaults: { run: { shell: bash } }
+    env: { PYTHONUTF8: 1 }
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with: { python-version: '3.12' }
+      - run: pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-${{ matrix.system }}.whl indic-nlp-library==0.92
+      - run: tez --version
+      - run: python tests/test_golden.py
+      - run: python tests/test_installed.py
+      - run: |
+          python -c "import gzip,json; print('\n'.join(g for a,g,_ in json.load(gzip.open('tests/golden.json.gz')) if 'hi' in a)*20, file=open('hindi.txt','w',encoding='utf-8',newline=''))"
+          python tests/race.py hindi.txt hi

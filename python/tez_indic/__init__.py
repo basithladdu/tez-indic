@@ -5,7 +5,7 @@ or call `speed_up()` once and keep your `indicnlp` imports. `tez_indic.many` tak
 and uses every core."""
 import importlib
 
-__version__ = '0.92.2'
+__version__ = '0.92.3'
 
 
 def speed_up():

@@ -248,7 +248,10 @@ def install_morph(module):
         if word[-1:] == '\n' and self._script_check_re.match(word):
             # the library lets one line end through, as a letter its model never saw
             c = chr(module.langinfo.SCRIPT_RANGES[self.lang][0] + (0x7F if self.lang == 'bn' else 0x79))
-            return [m.replace(c, '\n') for m in self.morph_analyze(word[:-1] + c)]
+            pieces = self.morph_analyze(word[:-1] + c)
+            # only the last one: the word may have that letter too
+            pieces[-1] = '\n'.join(pieces[-1].rsplit(c, 1))
+            return pieces
         if ' ' in word or '\n' in word:
             return [word + '_E_' if self.add_marker else word]
         out = self._tez.run(word) if word else None

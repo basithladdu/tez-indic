@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the program and the library for every system that Linux can link for, into dist/.
-# Needs clang-18, lld-18, gcc-aarch64-linux-gnu and mingw-w64-x86-64-dev.
+# Needs clang-18, lld-18, gcc-aarch64-linux-gnu, mingw-w64-x86-64-dev, and zig 0.14.1 named in ZIG.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); cd "$here/../blood"; out=$here/../dist; mkdir -p "$out"
 make() { # target, program, library
@@ -8,9 +8,10 @@ make() { # target, program, library
     [ -z "$4" ] || export LIB="$4"
     blood build tez --release --target "$1" --emit cdylib -o "$out/$3"
 }
-(export BLOOD_CPU=x86-64-v2; make linux-x64 tez-linux-x64 libtez-linux-x64.so
+old=$(mktemp -d); "$here/old-linux.sh" "$old"
+(export BLOOD_CPU=x86-64-v2 BLOOD_CC="$old/x86_64-unknown-linux-gnu-clang"; make linux-x64 tez-linux-x64 libtez-linux-x64.so
 clang-18 -O2 -shared -fPIC -fvisibility=hidden "$here/call/call.c" -o "$out/call-linux-x64.so")
-(export BLOOD_CC="$here/arm64/aarch64-unknown-linux-gnu-clang"; make linux-arm64 tez-linux-arm64 libtez-linux-arm64.so
+(export BLOOD_CC="$old/aarch64-unknown-linux-gnu-clang"; make linux-arm64 tez-linux-arm64 libtez-linux-arm64.so
 "$BLOOD_CC" -O2 -shared -fPIC -fvisibility=hidden -fuse-ld=lld "$here/call/call.c" -o "$out/call-linux-arm64.so")
 p=$(mktemp -d); l=$(mktemp -d); "$here/windows/libs.sh" "$p" program; "$here/windows/libs.sh" "$l" library
 (export LIB="$p"; make windows-x64 tez-windows-x64.exe tez-windows-x64.dll "$l"

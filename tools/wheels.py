@@ -3,12 +3,14 @@ Usage: python wheels.py"""
 import base64, hashlib, os, stat, zipfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 package, dist = os.path.join(root, 'python', 'tez_indic'), os.path.join(root, 'dist')
-VERSION = '0.92.2'
+VERSION = '0.92.3'
 BUILT = {'_call.abi3.so', '_call.pyd', 'libtez.so', 'libtez.dylib', 'tez.dll', 'tez', 'tez.exe'}
 SYSTEMS = {
-    'manylinux_2_34_x86_64': {'libtez.so': 'libtez-linux-x64.so', 'tez': 'tez-linux-x64', '_call.abi3.so': 'call-linux-x64.so'},
-    'manylinux_2_34_aarch64': {'libtez.so': 'libtez-linux-arm64.so', 'tez': 'tez-linux-arm64', '_call.abi3.so': 'call-linux-arm64.so'},
+    'manylinux_2_17_x86_64': {'libtez.so': 'libtez-linux-x64.so', 'tez': 'tez-linux-x64', '_call.abi3.so': 'call-linux-x64.so'},
+    'manylinux_2_17_aarch64': {'libtez.so': 'libtez-linux-arm64.so', 'tez': 'tez-linux-arm64', '_call.abi3.so': 'call-linux-arm64.so'},
     'win_amd64': {'tez.dll': 'tez-windows-x64.dll', 'tez.exe': 'tez-windows-x64.exe', '_call.pyd': 'call-windows-x64.pyd'},
+    'macosx_11_0_arm64': {'libtez.dylib': 'libtez-macos-aarch64.dylib', 'tez': 'tez-macos-aarch64', '_call.abi3.so': 'call-macos-aarch64.so'},
+    'macosx_11_0_x86_64': {'libtez.dylib': 'libtez-macos-x86_64.dylib', 'tez': 'tez-macos-x86_64', '_call.abi3.so': 'call-macos-x86_64.so'},
 }
 read = lambda p: open(p, 'rb').read()
 common = {}
@@ -25,7 +27,7 @@ for system, built in SYSTEMS.items():
     about = f'Metadata-Version: 2.1\nName: tez-indic\nVersion: {VERSION}\nSummary: The Indic NLP Library\'s functions, rebuilt in Blood: same answers, much faster\nLicense: MIT\nRequires-Python: >=3.8\nDescription-Content-Type: text/markdown\n\n'
     files[f'{info}/METADATA'] = about.encode() + read(f'{root}/python/README.md')
     files[f'{info}/WHEEL'] = f'Wheel-Version: 1.0\nGenerator: tez-indic\nRoot-Is-Purelib: false\nTag: {tag}\n'.encode()
-    if 'tez.exe' in built:
+    if 'linux' not in system:
         files[f'{info}/entry_points.txt'] = b'[console_scripts]\ntez = tez_indic.__main__:main\n'
     else:
         # the program itself, so that running it doesn't start Python first; `python -m tez_indic` finds it there too
