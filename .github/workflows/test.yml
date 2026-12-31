@@ -26,6 +26,7 @@ jobs:
       - run: pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-${{ matrix.system }}.whl indic-nlp-library==0.92
       - run: tez --version
       - run: python tests/test_golden.py
+      - run: python -m tez_indic --version
       - run: python tests/test_installed.py
       - run: |
           python -c "import gzip,json; print('\n'.join(g for a,g,_ in json.load(gzip.open('tests/golden.json.gz')) if 'hi' in a)*20, file=open('hindi.txt','w',encoding='utf-8',newline=''))"

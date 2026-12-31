@@ -9,19 +9,31 @@ You need Python 3.8 or newer. Pick your computer:
 **Linux** (Intel or AMD)
 
 ```sh
-pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_x86_64.whl
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-manylinux_2_17_x86_64.whl
 ```
 
 **Windows**
 
 ```sh
-pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-win_amd64.whl
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-win_amd64.whl
+```
+
+**Mac with an Apple chip** (M1 or newer)
+
+```sh
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-macosx_11_0_arm64.whl
+```
+
+**Mac with an Intel chip**
+
+```sh
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-macosx_11_0_x86_64.whl
 ```
 
 **Linux on ARM** (Raspberry Pi 64-bit, AWS Graviton)
 
 ```sh
-pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_aarch64.whl
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-manylinux_2_17_aarch64.whl
 ```
 
 Check that it works:
@@ -30,9 +42,9 @@ Check that it works:
 tez --version
 ```
 
-It should print `tez 0.92.2`. Nothing else gets installed, and you don't need indic-nlp-library.
+It should print `tez 0.92.3`. Nothing else gets installed, and you don't need indic-nlp-library.
 
-**No Python?** Download the program alone from the [packages branch](https://github.com/basithladdu/tez-indic/tree/packages): `tez-linux-x64`, `tez-linux-arm64` or `tez-windows-x64.exe`. On Linux, run `chmod +x` on it first. `SHA256SUMS` is there to check the download.
+**No Python?** Download the program alone from the [packages branch](https://github.com/basithladdu/tez-indic/tree/packages): `tez-linux-x64`, `tez-linux-arm64`, `tez-windows-x64.exe`, `tez-macos-arm64` or `tez-macos-x64`. On Linux and Mac, run `chmod +x` on it first. `SHA256SUMS` is there to check the download.
 
 ## 2. Your first file
 
@@ -163,9 +175,8 @@ indic-nlp-library has a few bugs. Where a bug only changes the output, Tez copie
 
 ## 9. What it can't do yet
 
-- **Mac:** there is no Mac version yet.
-- **Older Linux:** it needs glibc 2.34 or newer. That means Ubuntu 22.04, Debian 12, Fedora 35 or later.
-- **Windows:** we tested it under Wine, not on a real Windows PC.
+- **Very old computers:** it needs a processor from about 2009 or later, Linux from 2012 or later, or macOS 11 or later.
+- **Alpine Linux:** not yet. Use a normal Python image such as `python:3.12-slim`.
 - **Translation, speech and spell check:** not included. indic-nlp-library doesn't have them either.
 - **Urdu word splitting (`morph`):** not included, because the Urdu word list in indic-nlp-library is a copy of the Kannada one.
 
@@ -176,8 +187,7 @@ Tez is written in [Blood](https://github.com/anomalyco/blood), a new language th
 | You see | Do this |
 |---|---|
 | `tez: command not found` | Run `python3 -m tez_indic` instead of `tez`. |
-| `is not a supported wheel on this platform` | You picked the link for another computer, or your Linux is too old. See part 9. |
-| `GLIBC_2.34 not found` | Your Linux is too old. See part 9. |
+| `is not a supported wheel on this platform` | You picked the link for another computer, or yours is too old. See part 9. |
 | `is not valid UTF-8` | Save the file as UTF-8 and try again. |
 | `input and output are the same file` | Write to a new file name. |
 | `no word model for ...` | `morph` doesn't have that language. See part 4. |
@@ -195,6 +205,9 @@ Yes, except for the four places in part 8. We compared every command and option 
 
 **Isn't anything faster than Python?**
 Mostly, yes. That's why we also raced the Rust tools that change scripts. The fastest we found, indic-transliteration, took 16 ms for 1 MB. Tez took 3.5 ms. They know more scripts than Tez does.
+
+**Couldn't you just add a cache in Python?**
+For syllables, yes: one line makes indic-nlp-library 26 times faster there. Tez is still 45 times faster than that. We found no one-line fix like that for the other jobs. The numbers are in the [benchmarks](https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md).
 
 **Does my text leave my computer?**
 No. Tez never goes online. On this website it runs inside your browser.

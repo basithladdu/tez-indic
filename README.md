@@ -17,10 +17,10 @@
 On Linux, with Python 3.8 or newer:
 
 ```sh
-pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_x86_64.whl
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-manylinux_2_17_x86_64.whl
 ```
 
-For Windows, Linux on ARM, or without Python, see [the guide](docs/GUIDE.md#1-install). Nothing else gets installed, and you don't need indic-nlp-library.
+For Mac, Windows, Linux on ARM, or without Python, see [the guide](docs/GUIDE.md#1-install). Nothing else gets installed, and you don't need indic-nlp-library.
 
 ## Use
 
@@ -87,8 +87,9 @@ python3 tests/race.py your-file.txt hi      # both on your own text; needs pip i
 What we ran, against version 0.92 and the newer GitHub code:
 
 - `tests/test_all.py`: every command and option on Wikipedia text, and on random text made to break it. 952 of 952 the same. On text we had never used before (treebanks and fresh articles, all 17 languages), 476 of 476 the same.
-- `tests/test_api.py`: the Python functions. 239,625 of 239,625 the same.
+- `tests/test_api.py`: the Python functions. 256,121 of 256,121 the same.
 - `tests/test_many.py`: 576,000 list results the same as one by one.
+- [On GitHub's own machines](https://github.com/basithladdu/tez-indic/actions): the published package on real Linux, ARM Linux, Windows, Apple-chip Mac and Intel Mac.
 - `tests/test_sound.py`: every function on how letters sound, all letters of 16 languages, the same.
 
 ## Where it differs, on purpose
@@ -104,16 +105,14 @@ Copied as they are: the ITRANS spelling `L^i` cannot be read back, and the relax
 
 ## Limits
 
-- Linux needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12). All builds need a processor from about 2009 or later (x86-64-v2), or 64-bit ARM.
-- The Windows build was tested under Wine with real Windows Python, not on a Windows PC.
-- No macOS build yet.
+- It needs a processor from about 2009 or later (x86-64-v2), or 64-bit ARM. Linux from 2012 on (glibc 2.17), macOS 11 or newer. Alpine Linux doesn't work yet.
 - One short sentence at a time in Python gains 1.1 to 30 times, because the call itself costs time. Use `many` for lists.
 - The functions on how letters sound are plain Python. They need no other package, and return numpy arrays if you have numpy, lists if you don't. A table of all letter pairs is 60 to 100 times faster. Comparing two letters is about the same as before.
 - Blood is an early pre-release (built with 0.0.27) and may change under this code.
 
 ## Build
 
-`./build.sh` for this computer, `tools/all-systems.sh` for Linux, ARM Linux and Windows,
+`./build.sh` for this computer, `tools/all-systems.sh` for Linux, ARM Linux and Windows, `tools/mac.sh` for Macs,
 `python3 tools/wheels.py` for the packages, `tools/web.sh` for what the pages in `files/` and
 `web/public/` load, `python3 tools/guide.py` for the guide page. The launch film is made with
 Bloodshot, also in Blood (source in `film/`).

@@ -23,6 +23,11 @@ All 159 outputs were the same as indic-nlp-library's, byte for byte, in all 8 ru
 Most jobs are 3 to 35 times faster. Syllables are about 1,100 times faster, and that is not a normal case: indic-nlp-library
 opens a pandas table for every single letter. Don't quote that number for the whole library.
 
+**Couldn't you just cache that in Python?** Yes, and you should if you stay with indic-nlp-library. We put
+`functools.lru_cache` on its letter table and split the same 60,000 Hindi words, one core: 177 µs a word as it is, 6.7 µs with
+the cache (26 times faster), 2.0 µs if you also cache whole words. Tez took 0.15 µs a word, with starting up and writing the
+file: 45 times faster than the cached letters, 14 times faster than the cached words.
+
 ## Against other fast converters
 
 indic-nlp-library is slow Python, so beating it is not enough. These are the best other script converters we found, turning

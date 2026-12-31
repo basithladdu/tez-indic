@@ -54,19 +54,25 @@ header :focus-visible{outline-color:#fff}
 <h2 id="1-install">1. Install</h2>
 <p>You need Python 3.8 or newer. Pick your computer:</p>
 <p><strong>Linux</strong> (Intel or AMD)</p>
-<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_x86_64.whl
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-manylinux_2_17_x86_64.whl
 </code></pre>
 <p><strong>Windows</strong></p>
-<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-win_amd64.whl
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-win_amd64.whl
+</code></pre>
+<p><strong>Mac with an Apple chip</strong> (M1 or newer)</p>
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-macosx_11_0_arm64.whl
+</code></pre>
+<p><strong>Mac with an Intel chip</strong></p>
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-macosx_11_0_x86_64.whl
 </code></pre>
 <p><strong>Linux on ARM</strong> (Raspberry Pi 64-bit, AWS Graviton)</p>
-<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_aarch64.whl
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.3-py3-none-manylinux_2_17_aarch64.whl
 </code></pre>
 <p>Check that it works:</p>
 <pre><button type="button">Copy</button><code>tez --version
 </code></pre>
-<p>It should print <code>tez 0.92.2</code>. Nothing else gets installed, and you don't need indic-nlp-library.</p>
-<p><strong>No Python?</strong> Download the program alone from the <a href="https://github.com/basithladdu/tez-indic/tree/packages">packages branch</a>: <code>tez-linux-x64</code>, <code>tez-linux-arm64</code> or <code>tez-windows-x64.exe</code>. On Linux, run <code>chmod +x</code> on it first. <code>SHA256SUMS</code> is there to check the download.</p>
+<p>It should print <code>tez 0.92.3</code>. Nothing else gets installed, and you don't need indic-nlp-library.</p>
+<p><strong>No Python?</strong> Download the program alone from the <a href="https://github.com/basithladdu/tez-indic/tree/packages">packages branch</a>: <code>tez-linux-x64</code>, <code>tez-linux-arm64</code>, <code>tez-windows-x64.exe</code>, <code>tez-macos-arm64</code> or <code>tez-macos-x64</code>. On Linux and Mac, run <code>chmod +x</code> on it first. <code>SHA256SUMS</code> is there to check the download.</p>
 <h2 id="2-your-first-file">2. Your first file</h2>
 <p>Put some Hindi in a file called <code>in.txt</code>, then turn it into Telugu letters:</p>
 <pre><button type="button">Copy</button><code>tez script_convert -l hi -t te in.txt out.txt
@@ -290,9 +296,8 @@ python3 tests/race.py your-file.txt hi
 </ul>
 <h2 id="9-what-it-can-t-do-yet">9. What it can't do yet</h2>
 <ul>
-<li><strong>Mac:</strong> there is no Mac version yet.</li>
-<li><strong>Older Linux:</strong> it needs glibc 2.34 or newer. That means Ubuntu 22.04, Debian 12, Fedora 35 or later.</li>
-<li><strong>Windows:</strong> we tested it under Wine, not on a real Windows PC.</li>
+<li><strong>Very old computers:</strong> it needs a processor from about 2009 or later, Linux from 2012 or later, or macOS 11 or later.</li>
+<li><strong>Alpine Linux:</strong> not yet. Use a normal Python image such as <code>python:3.12-slim</code>.</li>
 <li><strong>Translation, speech and spell check:</strong> not included. indic-nlp-library doesn't have them either.</li>
 <li><strong>Urdu word splitting (<code>morph</code>):</strong> not included, because the Urdu word list in indic-nlp-library is a copy of the Kannada one.</li>
 </ul>
@@ -312,11 +317,7 @@ python3 tests/race.py your-file.txt hi
 </tr>
 <tr>
 <td><code>is not a supported wheel on this platform</code></td>
-<td>You picked the link for another computer, or your Linux is too old. See part 9.</td>
-</tr>
-<tr>
-<td><code>GLIBC_2.34 not found</code></td>
-<td>Your Linux is too old. See part 9.</td>
+<td>You picked the link for another computer, or yours is too old. See part 9.</td>
 </tr>
 <tr>
 <td><code>is not valid UTF-8</code></td>
@@ -344,6 +345,8 @@ No. Its rules and word lists are inside Tez. You only need it for <code>speed_up
 Yes, except for the four places in part 8. We compared every command and option on real text and on random text made to break it. The tests are in the <a href="https://github.com/basithladdu/tez-indic/tree/main/tests">tests folder</a>.</p>
 <p><strong>Isn't anything faster than Python?</strong>
 Mostly, yes. That's why we also raced the Rust tools that change scripts. The fastest we found, indic-transliteration, took 16 ms for 1 MB. Tez took 3.5 ms. They know more scripts than Tez does.</p>
+<p><strong>Couldn't you just add a cache in Python?</strong>
+For syllables, yes: one line makes indic-nlp-library 26 times faster there. Tez is still 45 times faster than that. We found no one-line fix like that for the other jobs. The numbers are in the <a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">benchmarks</a>.</p>
 <p><strong>Does my text leave my computer?</strong>
 No. Tez never goes online. On this website it runs inside your browser.</p>
 <p><strong>Can I use it at work?</strong>

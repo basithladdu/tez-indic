@@ -490,30 +490,59 @@ priv fn run(job: Job, input: str, output: str) -> bool needs { std.sys.Fs, std.s
     pump(job, src, dst)?
 }
 
-/// Where Python packages may be, seen from the folder this program is in. Empty if that can't be told.
-priv fn package_folders() -> Vec<str> needs { std.sys.Fs, std.sys.Stdio } {
-    let out: Vec<str> = []
-    // the first line of this file ends with the program's own path (Linux)
+/// The folder this program is in, with a slash at the end. Empty if that can't be told.
+priv fn own_folder() -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    // Linux: the first line of this file ends with the program's own path
     let maps = try {
         let fd = Option<std.os.Fd>.Some(std.sys.Fs.open("/proc/self/maps", .Read)?)
         defer close(move fd)
         whole(fd)?
-    } catch { std.sys.IoError { .. } => return out }
+    } catch { std.sys.IoError { .. } => std.bytes.Bytes.new() }
     let d = maps.view_of()
     let end = std.bytes.find_byte(d, 0, d.len(), '\n')
     let from = std.bytes.find_byte(d, 0, end, '/')
-    let to = end
-    while to > from && d[to - 1] != '/' { to -= 1 }
-    if from >= end { return out }
-    let here = try { std.bytes.to_str(d[from..to])? } catch { std.Malformed { .. } => return out }
+    if from < end { return folder_of(d[from..end]) }
+    // Mac and Windows: the name it was called by, which may have to be looked up as the terminal did
+    let name = std.sys.Env.arg(0) ?? ""
+    let called = folder_of(std.bytes.of_str(name).view_of())
+    if called.len() > 0 { return called }
+    let path = std.sys.Env.var("PATH") ?? ""
+    let held = std.bytes.of_str(path)
+    let p = held.view_of()
+    let mark: u8 = if std.bytes.find_byte(p, 0, p.len(), '\\') < p.len() { ';' } else { ':' }
+    let at: u64 = 0
+    while at < p.len() {
+        let to = std.bytes.find_byte(p, at, p.len(), mark)
+        let folder = try { std.bytes.to_str(p[at..to])? } catch { std.Malformed { .. } => "" }
+        let found = try { std.sys.Fs.exists("$folder/tez")? || std.sys.Fs.exists("$folder/tez.exe")? } catch { std.sys.IoError { .. } => false }
+        if folder.len() > 0 && found { return "$folder/" }
+        at = to + 1
+    }
+    ""
+}
+
+/// `path` up to and with its last slash.
+priv fn folder_of(path: [u8]) -> str {
+    let to = path.len()
+    while to > 0 && path[to - 1] != '/' && path[to - 1] != '\\' { to -= 1 }
+    try { std.bytes.to_str(path[0..to])? } catch { std.Malformed { .. } => "" }
+}
+
+/// Where Python packages may be, seen from the folder this program is in. Empty if that can't be told.
+priv fn package_folders() -> Vec<str> needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let out: Vec<str> = []
+    let here = own_folder()
+    if here.len() == 0 { return out }
     for minor in 8..30u64 {
         for kind in ["site-packages", "dist-packages"] { out.push("${here}../lib/python3.$minor/$kind/tez_indic/data/morph") }
     }
+    // Windows, Windows with --user, and Mac with --user
+    for kind in ["Lib", ".", "lib/python"] { out.push("${here}../$kind/site-packages/tez_indic/data/morph") }
     out
 }
 
 /// The packed word-part model for the job's language, from `dir` or else from the Python package.
-priv fn load_model(dir: str, s: Script) -> Option<Model> needs { std.sys.Fs, std.sys.Stdio } {
+priv fn load_model(dir: str, s: Script) -> Option<Model> needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let lang = s.lang.clone()
     let folders: Vec<str> = [dir.clone()]
     if dir == MODELS { for f in package_folders() { folders.push(f.clone()) } }
@@ -558,7 +587,7 @@ pub fn main() -> u8 {
             if r.job.model is .None {
                 let dir = r.models.clone()
                 let lang = r.job.from.lang.clone()
-                std.sys.Stdio.eprintln("tez: no word model for $lang in $dir (there are models for hi bn gu kK kn ml mr pa sa ta te)")
+                std.sys.Stdio.eprintln("tez: no word model for $lang in $dir (there are models for hi bn gu kK kn ml mr pa sa ta te; `python3 -m tez_indic` always finds them)")
                 return 1
             }
         }

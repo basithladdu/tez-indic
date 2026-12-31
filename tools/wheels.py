@@ -27,11 +27,9 @@ for system, built in SYSTEMS.items():
     about = f'Metadata-Version: 2.1\nName: tez-indic\nVersion: {VERSION}\nSummary: The Indic NLP Library\'s functions, rebuilt in Blood: same answers, much faster\nLicense: MIT\nRequires-Python: >=3.8\nDescription-Content-Type: text/markdown\n\n'
     files[f'{info}/METADATA'] = about.encode() + read(f'{root}/python/README.md')
     files[f'{info}/WHEEL'] = f'Wheel-Version: 1.0\nGenerator: tez-indic\nRoot-Is-Purelib: false\nTag: {tag}\n'.encode()
-    if 'linux' not in system:
-        files[f'{info}/entry_points.txt'] = b'[console_scripts]\ntez = tez_indic.__main__:main\n'
-    else:
-        # the program itself, so that running it doesn't start Python first; `python -m tez_indic` finds it there too
-        files[f'tez_indic-{VERSION}.data/scripts/tez'] = files.pop('tez_indic/tez')
+    # the program itself, so that running it doesn't start Python first; `python -m tez_indic` finds it there too
+    for name in ('tez', 'tez.exe'):
+        if name in built: files[f'tez_indic-{VERSION}.data/scripts/{name}'] = files.pop(f'tez_indic/{name}')
     files[f'{info}/LICENSE'] = read(f'{root}/LICENSE')
     digest = lambda b: base64.urlsafe_b64encode(hashlib.sha256(b).digest()).rstrip(b'=').decode()
     files[f'{info}/RECORD'] = (''.join(f'{n},sha256={digest(b)},{len(b)}\n' for n, b in files.items()) + f'{info}/RECORD,,\n').encode()
