@@ -133,6 +133,7 @@ many.from_roman(texts, 'hi')
 
 | Work | indic-nlp-library | Tez |
 |---|---|---|
+| Get 100 MB in 10 languages ready for AI: clean it, split it into words, put it in one script | 12.3 to 13.2 s | 0.7 s |
 | Turn 101 MB of Hindi into Telugu letters | 8.2 to 10.1 s | 0.23 s |
 | Start and clean one word | 401 ms | 1.5 ms |
 | Install | 160 MB | 0.6 MB program, 2.9 MB Python package |

@@ -44,6 +44,20 @@ indic-nlp-library is slow Python, so beating it is not enough. These are the bes
 They do more scripts than we do, and follow finer rules for some letters (Aksharamukha most of all). If you need
 Grantha or IAST, use them. Each got the text both whole and line by line, and its better time is the one shown.
 
+## Text ready for an AI model
+
+The most common reason to use indic-nlp-library: clean the text, split it into words, put every language in one script.
+AI4Bharat's IndicTrans2 [does these three steps](https://github.com/AI4Bharat/IndicTrans2/blob/main/inference/engine.py) before it translates. 100 MB of Wikipedia, 10 MB each of Hindi,
+Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Odia and Punjabi, one core:
+
+| | time |
+|---|---:|
+| indic-nlp-library, loading, reading and writing not counted | 12.3 to 13.2 s |
+| Tez, three whole programs, from file to file | 0.71 to 0.75 s |
+
+About 17 times faster, and the same bytes in all 10 languages. With 4 cores Tez took 0.41 s. This is only the text work: the AI
+model itself takes far longer and doesn't get faster. (`tests/ready_for_ai.py`)
+
 ## A big file
 
 101 MB of Hindi, 5 runs, whole program:

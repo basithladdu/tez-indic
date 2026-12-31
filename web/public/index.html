@@ -3,14 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tez: indic-nlp-library, rebuilt to be fast</title>
-<meta name="description" content="indic-nlp-library, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages, over 35 times faster at changing scripts.">
+<meta name="description" content="indic-nlp-library, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages. 100 MB of Indian text ready for AI in 0.7 seconds instead of 13.">
 <link rel="canonical" href="https://tez.wedevit.in/">
 <link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#D90F23">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tez.wedevit.in/">
 <meta property="og:title" content="Tez Indic">
-<meta property="og:description" content="indic-nlp-library, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages, over 35 times faster at changing scripts.">
+<meta property="og:description" content="indic-nlp-library, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages. 100 MB of Indian text ready for AI in 0.7 seconds instead of 13.">
 <meta property="og:image" content="https://tez.wedevit.in/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -164,10 +164,10 @@ textarea{font-size:28px}
 </section>
 
 <section style="background:#fff"><div class="two">
-<div><h2>A big file, start to finish</h2>
-<p>We turned 101 MB of Hindi into Telugu letters with both. The two files came out the same, byte for byte.</p>
-<dl id="bars"><dt>indic-nlp-library</dt><dd><i style="--r:1;--t:3s"></i><b class="big">9.4 s</b></dd><dt>Tez</dt><dd><i class="us" style="--r:.0245;--t:.0734s"></i><b class="big">0.23 s</b></dd></dl>
-<p class="small">One core each, same computer. Try it on your own text: <a href="/guide#7-check-it-yourself">how to check us</a>.</p></div>
+<div><h2>Indian text, ready for AI</h2>
+<p>We took 100 MB of Wikipedia in 10 Indian languages. Both cleaned it, split it into words and put it in one script. The files came out the same, byte for byte.</p>
+<dl id="bars"><dt>indic-nlp-library</dt><dd><i style="--r:1;--t:3s"></i><b class="big">13 s</b></dd><dt>Tez</dt><dd><i class="us" style="--r:.055;--t:.165s"></i><b class="big">0.7 s</b></dd></dl>
+<p class="small">AI4Bharat's translator <a href="https://github.com/AI4Bharat/IndicTrans2/blob/main/inference/engine.py">does these three steps</a> to Indian text before it translates. One core each, same computer. Try it on your own text: <a href="/guide#7-check-it-yourself">how to check us</a>.</p></div>
 <video controls playsinline preload="none" poster="poster.jpg" width="1920" height="1080" src="tez-indic.mp4" aria-label="Tez launch film, 26 seconds"></video>
 </div></section>
 

@@ -67,6 +67,8 @@ One core, middle of 17 languages. indic-nlp-library is timed warm, without its l
 So: 3 to 35 times faster at most jobs, and about 1,100 times at one, because indic-nlp-library opens a pandas table for every
 letter there. Against the best Rust converter we found, changing script is about 5 times faster.
 
+**Text ready for AI:** 100 MB of Wikipedia in 10 languages, cleaned, split into words and put in one script: about 13 seconds against 0.7, on one core. AI4Bharat's translator [does these three steps](https://github.com/AI4Bharat/IndicTrans2/blob/main/inference/engine.py) before it translates.
+
 A 101 MB Hindi file into Telugu letters: 8.2 to 10.1 seconds against 0.23, on one core. Start-up is 1.5 ms against 401 ms.
 One short sentence in Python gains less (1.1 to 30 times; one word into syllables about 500), because the call itself costs time: use `many` for lists.
 
