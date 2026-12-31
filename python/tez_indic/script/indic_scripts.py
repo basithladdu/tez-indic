@@ -6,12 +6,9 @@
 #  LICENSE file in the root directory of this source tree.
 # 
 
-from tez_indic._later import _Later
-np = _Later('numpy')
-pd = _Later('pandas')
-import os
+import sys
 
-from tez_indic import common
+from tez_indic.script import _vector
 from tez_indic.common import IndicNlpException
 from tez_indic import langinfo as li
 
@@ -95,31 +92,32 @@ def init():
     To be called by library loader, do not call it in your program 
     """
 
-    global ALL_PHONETIC_DATA, ALL_PHONETIC_VECTORS, TAMIL_PHONETIC_DATA, TAMIL_PHONETIC_VECTORS, PHONETIC_VECTOR_LENGTH, PHONETIC_VECTOR_START_OFFSET
+    global ALL_PHONETIC_VECTORS, TAMIL_PHONETIC_VECTORS, PHONETIC_VECTOR_LENGTH
 
-    ALL_PHONETIC_DATA=pd.read_csv(os.path.join(common.get_resources_path(),'script','all_script_phonetic_data.csv'),encoding='utf-8')    
-    TAMIL_PHONETIC_DATA=pd.read_csv(os.path.join(common.get_resources_path(),'script','tamil_script_phonetic_data.csv'),encoding='utf-8')    
+    ALL_PHONETIC_VECTORS,_VALID[False]=_vector.read_table('all_script_phonetic_data.csv',PHONETIC_VECTOR_START_OFFSET)
+    TAMIL_PHONETIC_VECTORS,_VALID[True]=_vector.read_table('tamil_script_phonetic_data.csv',PHONETIC_VECTOR_START_OFFSET)
 
-    ALL_PHONETIC_VECTORS= ALL_PHONETIC_DATA.iloc[:,PHONETIC_VECTOR_START_OFFSET:].values
-    TAMIL_PHONETIC_VECTORS=TAMIL_PHONETIC_DATA.iloc[:,PHONETIC_VECTOR_START_OFFSET:].values
-
-    PHONETIC_VECTOR_LENGTH=ALL_PHONETIC_VECTORS.shape[1]
-    _VALID.clear()
+    PHONETIC_VECTOR_LENGTH=len(ALL_PHONETIC_VECTORS[0])
 
 def __getattr__(name):
     """The tables are read the first time something asks for them."""
-    if name in ('ALL_PHONETIC_DATA', 'TAMIL_PHONETIC_DATA', 'ALL_PHONETIC_VECTORS', 'TAMIL_PHONETIC_VECTORS'):
+    if name in ('ALL_PHONETIC_VECTORS', 'TAMIL_PHONETIC_VECTORS'):
         init()
-        return globals()[name]
-    raise AttributeError(name)
+    elif name in ('ALL_PHONETIC_DATA', 'TAMIL_PHONETIC_DATA'):
+        globals()[name]=_vector.read_frame(('all' if name[0]=='A' else 'tamil')+'_script_phonetic_data.csv')
+    else:
+        raise AttributeError(name)
+    return globals()[name]
 
 _VALID={}
 
-def _is_valid_offset(offset,phonetic_data):
-    valid=_VALID.get(id(phonetic_data))
-    if valid is None:
-        valid=_VALID[id(phonetic_data)]=phonetic_data['Valid Vector Representation'].tolist()
-    return valid[offset]!=0
+def _vectors(lang):
+    if not is_supported_language(lang): 
+        raise IndicNlpException('Language {}  not supported'.format(lang))
+    if not _VALID:
+        init()
+    tamil=lang==li.LC_TA
+    return (TAMIL_PHONETIC_VECTORS if tamil else ALL_PHONETIC_VECTORS, _VALID[tamil])
 
 def is_supported_language(lang): 
     return lang in list(li.SCRIPT_RANGES.keys())
@@ -162,16 +160,14 @@ def in_coordinated_range(c,lang):
 def get_phonetic_info(lang): 
     if not is_supported_language(lang): 
         raise IndicNlpException('Language {}  not supported'.format(lang))
-    if 'ALL_PHONETIC_DATA' not in globals():
-        init()
-    phonetic_data= ALL_PHONETIC_DATA if lang!=li.LC_TA else TAMIL_PHONETIC_DATA
-    phonetic_vectors= ALL_PHONETIC_VECTORS if lang!=li.LC_TA else TAMIL_PHONETIC_VECTORS
-   
-    return (phonetic_data, phonetic_vectors)
+    this=sys.modules[__name__]
+    if lang!=li.LC_TA:
+        return (this.ALL_PHONETIC_DATA, this.ALL_PHONETIC_VECTORS)
+    return (this.TAMIL_PHONETIC_DATA, this.TAMIL_PHONETIC_VECTORS)
 
 def invalid_vector():
     ##  TODO: check if np datatype is correct?
-    return np.array([0]*PHONETIC_VECTOR_LENGTH)
+    return _vector.row([0]*PHONETIC_VECTOR_LENGTH)
 
 def get_phonetic_feature_vector(c,lang):
 
@@ -180,9 +176,9 @@ def get_phonetic_feature_vector(c,lang):
     if not in_coordinated_range_offset(offset): 
         return invalid_vector()
 
-    phonetic_data, phonetic_vectors= get_phonetic_info(lang)
+    phonetic_vectors, valid= _vectors(lang)
 
-    if not _is_valid_offset(offset,phonetic_data): 
+    if not valid[offset]: 
         return invalid_vector()
 
     return phonetic_vectors[offset]
@@ -192,16 +188,16 @@ def get_phonetic_feature_vector_offset(offset,lang):
     if not in_coordinated_range_offset(offset): 
         return invalid_vector()
 
-    phonetic_data, phonetic_vectors= get_phonetic_info(lang)
+    phonetic_vectors, valid= _vectors(lang)
 
-    if not _is_valid_offset(offset,phonetic_data): 
+    if not valid[offset]: 
         return invalid_vector()
 
     return phonetic_vectors[offset]
 
 ### Unary operations on vectors 
 def is_valid(v): 
-    return np.sum(v)>0
+    return _vector.total(v)>0
 
 def is_vowel(v): 
     return v[PVIDX_BT_VOWEL]==1 
@@ -230,10 +226,10 @@ def is_plosive(v):
 ### Binary operations on phonetic vectors
 
 def or_vectors(v1,v2): 
-    return np.array([ 1 if (b1+b2)>=1 else 0 for b1,b2 in zip(v1,v2) ])
+    return _vector.row([ 1 if (b1+b2)>=1 else 0 for b1,b2 in zip(v1,v2) ])
 
 def xor_vectors(v1,v2): 
-    return np.array([ 1 if b1!=b2 else 0 for b1,b2 in zip(v1,v2) ])
+    return _vector.row([ 1 if b1!=b2 else 0 for b1,b2 in zip(v1,v2) ])
 
 ### Getting properties from phonetic vectors 
 

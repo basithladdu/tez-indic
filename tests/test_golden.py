@@ -1,8 +1,9 @@
 """The program against saved answers of the original library; needs nothing but Python.
-Usage: python test_golden.py [PROGRAM]"""
-import gzip, json, os, subprocess, sys
+Usage: python test_golden.py [PROGRAM]. Without PROGRAM it is the one built here, or else the installed one."""
+import gzip, json, os, shutil, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
-tez = sys.argv[1:] or [root + '/bin/tez']
+built = root + '/bin/tez'
+tez = sys.argv[1:] or [built if os.path.exists(built) else shutil.which('tez') or sys.exit('install tez-indic first')]
 bad = 0
 cases = json.loads(gzip.open(here + '/golden.json.gz').read())
 for args, given, wanted in cases:

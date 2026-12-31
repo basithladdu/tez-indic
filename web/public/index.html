@@ -2,15 +2,15 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tez Indic: Indian language tools, made fast in Blood</title>
-<meta name="description" content="The usual Python library for Indian-language text, rewritten in Blood. Same answers in 17 languages, 0.6 MB instead of 160 MB.">
+<title>Tez: indic-nlp-library, rebuilt to be fast</title>
+<meta name="description" content="indic-nlp-library, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages, over 35 times faster at changing scripts.">
 <link rel="canonical" href="https://tez.wedevit.in/">
 <link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#D90F23">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tez.wedevit.in/">
 <meta property="og:title" content="Tez Indic">
-<meta property="og:description" content="The usual Python library for Indian-language text, rewritten in Blood. Same answers in 17 languages, 0.6 MB instead of 160 MB.">
+<meta property="og:description" content="indic-nlp-library, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages, over 35 times faster at changing scripts.">
 <meta property="og:image" content="https://tez.wedevit.in/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,228 +19,190 @@
 <style>
 *{box-sizing:border-box}
 :root{--red:#D90F23;--ink:#140B0A;--paper:#F6EBD3;--deep:#9E0B19}
-body{margin:0;color:var(--ink);background:var(--paper);font:500 18px/1.35 "Anek Latin",Inter,Arial,"Anek Telugu","Anek Devanagari","Anek Bangla","Anek Gujarati","Anek Kannada","Anek Malayalam","Anek Odia","Anek Gurmukhi","Anek Tamil","Noto Sans Sinhala",Gulzar,sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:var(--paper);font:500 18px/1.45 "Anek Latin",Inter,Arial,"Anek Telugu","Anek Devanagari","Anek Bangla","Anek Gujarati","Anek Kannada","Anek Malayalam","Anek Odia","Anek Gurmukhi","Anek Tamil","Noto Sans Sinhala",Gulzar,sans-serif}
 button,select,textarea{font:inherit;color:inherit;border:0;border-radius:0;background:none}
-button,select,a{cursor:pointer;min-height:44px;touch-action:manipulation}
-button{padding:0}a{color:inherit;display:inline-flex;align-items:center;font-weight:800}
-
-h1,h2,h3,.height,.brand,strong,.numbers{font-family:"Anek Latin","Inter Display",Inter,sans-serif;font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75,"wght" 800;letter-spacing:-.035em;line-height:1.02;margin:0}
-h2{font-size:clamp(34px,5vw,64px);margin-bottom:26px}
-.red,header{background:var(--red);color:#fff4df}
-header{display:flex;min-height:100svh;text-align:center;flex-direction:column}
-.brand{display:flex;align-items:center;gap:14px;width:min(92%,1120px);margin:clamp(16px,3vh,36px) auto;font-size:28px}
-.brand:before,.brand:after{content:"";border-block:2px solid;height:3px;flex:1}
-.brand svg{margin-right:-9px}
-h1{font-size:clamp(42px,5.6vw,84px)}
-form{display:flex;gap:8px;justify-content:center;margin:24px auto 4px;width:94%}
-select{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23140B0A' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center;padding:0 35px 0 12px;min-width:0;background-color:var(--paper);color:var(--ink);border:0;font-weight:700}
-.solid{background:var(--ink);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;font-weight:800;text-decoration:none;gap:9px;text-align:center}
-#hold{width:144px}
-#hold:before{content:"";border-left:13px solid;border-block:8px solid transparent}
-#hold.playing:before{border:0;border-inline:5px solid;height:16px;width:4px}
+button,select,summary{cursor:pointer}
+h1,h2,h3,.height,.brand,.big{font-family:"Anek Latin","Inter Display",Inter,"Anek Devanagari",sans-serif;font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75,"wght" 800;letter-spacing:-.03em;line-height:1.05;margin:0}
+h2{font-size:clamp(34px,4.4vw,56px);margin-bottom:14px;text-wrap:balance}
+h3{font-size:26px}
+p{margin:0 0 16px;text-wrap:pretty}
+a{color:inherit}
+small,.small{font-size:15px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-footer :focus-visible,header :focus-visible,.red :focus-visible{outline-color:white}
-.solid:hover,#wall button:hover{background:var(--deep);color:var(--paper)}
-.sky{position:relative;flex:1;min-height:235px}
+.red :focus-visible{outline-color:#fff}
+.red{background:var(--red);color:#fff4df}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:54px;padding:8px 22px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:11px;box-shadow:0 4px 0 var(--ink);font-weight:800;line-height:1.2;text-decoration:none;touch-action:manipulation}
+.btn:hover{background:var(--ink);color:#fff}
+.btn:hover .mono{filter:invert(1)}
+.btn:active{translate:0 4px;box-shadow:none}
+.btn span{font-weight:500;font-size:15px}
+.main{background:var(--ink);color:#fff}
+.main .mono{filter:invert(1)}
+.main:hover{background:#3a2422}
+header{text-align:center;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:4px 22px;width:min(94%,1120px);margin:14px auto 0}
+.brand{display:flex;align-items:center;gap:8px;font-size:28px;margin-right:auto}
+.top a{min-height:44px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none}
+.top a:hover{text-decoration:underline}
+.top img{filter:invert(1)}
+h1{font-size:clamp(50px,7.4vw,104px);margin:clamp(12px,3vh,34px) 0 10px}
+header>p{width:min(92%,640px);margin:0 auto 18px;font-size:20px;text-wrap:balance}
+.now{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;margin:26px auto 0;font-size:20px;font-weight:700}
+select{appearance:none;border-radius:9px;min-height:44px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23140B0A' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center var(--paper);padding:0 36px 0 14px;color:var(--ink);font-weight:700}
+#hold{min-height:44px;padding:0 6px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.sky{position:relative;height:clamp(280px,42vh,430px)}
 .sky canvas{position:absolute;inset:0;width:100%;height:100%}
-.scores{border-top:5px solid var(--ink);padding:18px 0}
+.scores{border-top:5px solid var(--ink);padding:16px 0 6px}
 .lanes{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
 .lanes b,.height{display:block}
-.height{font-size:clamp(24px,3.5vw,48px);margin:5px 0}
-.pages{font-size:16px}
-small{font-size:14px;display:block}
-header small{padding:0 4% 20px;text-wrap:balance}
-section,footer{padding:54px max(5%,(100% - 1120px)/2)}
-textarea{display:block;width:100%;resize:vertical;padding:14px;border:3px solid;font-size:32px;line-height:1.5}
-#wall{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 26px}
-#wall button{border:2px solid;flex:1;padding:8px 5px;font-weight:800}
-#wall button[aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
-#wall small{font-size:13px}
-#bits,#bits span{display:flex;gap:10px 22px;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere}
-#bits{min-height:76px;align-items:center}
-#bits span{gap:4px}
-#bits b{max-width:100%;background:var(--ink);color:var(--paper);padding:9px 16px;font-size:40px;line-height:1.45}
-article{display:grid;grid-template-columns:1fr 15% 1.25fr 1.2fr 16%;align-items:center;gap:2%;padding:23px 0;border-top:2px solid}
-article h3{font-size:30px}
-article canvas{width:100%}
-article b{display:block;margin-bottom:4px}
-article strong{font-size:clamp(38px,4vw,58px);text-align:right}
-.tests{border-top:2px solid;display:flex;align-items:center;justify-content:space-between;padding-top:12px}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:3%;margin:36px 0 24px}
-.facts b{display:block;min-height:2.8em}
-.row{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px}
-.numbers{font-size:clamp(30px,3.2vw,46px);white-space:nowrap}
-.bar{height:12px;margin-top:6px}
-.area{height:52px;margin-top:6px}
-.bar i{display:block;background:var(--ink);height:12px;width:calc(100% * var(--ratio));min-width:2px}
-.area i{display:block;background:var(--ink);width:calc(100% * sqrt(var(--ratio)));height:calc(52px * sqrt(var(--ratio)))}
-.facts>div>:last-child i{background:var(--paper)}
-#fair p{margin:0}
-.take,footer{display:grid;grid-template-columns:1fr 1fr;gap:4%}
-.take{font-size:16px}
-video{display:block;width:100%;height:auto}
-.install{display:flex;align-items:center;gap:10px;border:2px solid;padding:12px;margin-bottom:14px}
-#copy{flex:none;max-width:94px}
-code{overflow-wrap:anywhere;min-width:0;font-size:15px}
-p a{display:inline}
-footer{background:var(--ink);color:var(--paper);grid-template-columns:26% 1fr;align-items:center}
-footer>img{width:100%;height:auto}
-footer h2{font-size:clamp(32px,4vw,54px);overflow-wrap:anywhere}
-nav,.links{display:flex;flex-wrap:wrap;gap:10px}
-nav{margin:20px 0}
-nav a{gap:9px;background:var(--paper);color:var(--ink);padding:0 14px 0 10px;text-decoration:none;font-size:16px}
-nav img{width:25px;max-height:28px}
-.light{background:var(--paper);color:var(--ink)}
-@media(max-width:1000px){
-article{font-size:16px}
-article h3{font-size:24px}
-.facts{grid-template-columns:1fr 1fr;gap:24px}
-}
+.height{font-size:clamp(24px,3.5vw,48px)}
+header .small{padding:0 5% 22px;margin:8px auto 0;width:auto;font-size:15px;max-width:760px}
+section{padding:64px max(5%,(100% - 1000px)/2)}
+.mid{text-align:center}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 12px}
+.tabs button{min-height:44px;padding:0 18px;border:2px solid;border-radius:99px;font-weight:700}
+[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)!important}
+.code{display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--paper);border-radius:11px;padding:14px 14px 14px 20px;text-align:left}
+.code code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.code button{flex:none;min-height:44px;min-width:92px;background:var(--paper);color:var(--ink);border-radius:8px;font-weight:800}
+.go{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:22px 0 14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+textarea{display:block;width:100%;resize:vertical;padding:16px;background:#fff;border:2px solid;border-radius:11px;font-size:34px;line-height:1.5}
+#wall{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0 0}
+#wall button{min-height:46px;border:2px solid;border-radius:99px;padding:2px 17px;font-weight:700}
+#wall button:hover,.tabs button:hover{background:var(--ink);color:var(--paper)}
+#say{min-height:1.5em;margin:10px 0 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center;margin:22px 0}
+dt{font-weight:700}
+dd{margin:0;display:flex;align-items:center;gap:12px;white-space:nowrap}
+dd i{display:block;height:34px;background:var(--ink);width:calc((100% - 92px)*var(--r));min-width:4px;transform-origin:left}
+dd i.us{background:var(--red)}
+.big{font-size:30px}
+.run i{animation:grow var(--t) linear both}
+@keyframes grow{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.run i{animation:none}html{scroll-behavior:auto}}
+video{display:block;width:100%;height:auto;border-radius:11px;border:2px solid var(--ink)}
+.asks{max-width:780px;margin:0 auto}
+details{border-top:2px solid}
+details:last-of-type{border-bottom:2px solid}
+summary{list-style:none;display:flex;justify-content:space-between;gap:14px;align-items:center;min-height:62px;font-weight:800;font-size:20px;line-height:1.25;padding:10px 0}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";flex:none;width:11px;height:11px;border:solid;border-width:0 3px 3px 0;rotate:45deg;translate:-4px -3px}
+[open]>summary:after{rotate:225deg;translate:-4px 3px}
+table{border-collapse:collapse;width:100%;margin-bottom:16px}
+td,th{text-align:right;padding:7px 0 7px 12px;border-top:1px solid #140b0a40}
+td+td{white-space:nowrap}td:first-child,th:first-child{text-align:left;padding-left:0}
+.card{background:#fff;border-radius:16px;padding:clamp(24px,4vw,44px)}
+.me{display:grid;grid-template-columns:300px 1fr;gap:26px 52px;align-items:center}
+.me>div:first-child{text-align:center}
+.photo{display:block;width:100%;max-width:270px;height:auto;margin:0 auto 22px;border:9px solid #fff;outline:2px solid var(--ink);rotate:-3deg}
+.me h2{font-size:44px;margin-bottom:8px}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.links .btn{justify-content:flex-start;text-align:left;min-width:0;padding:8px 14px}
+.links .btn span{display:block;font-size:14px;overflow-wrap:anywhere}
+.links svg,.air svg{margin-left:auto;flex:none}
+.links .cof{grid-column:1/-1;background:#ffdd00;color:var(--ink);min-height:66px}
+.air{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px 7%;margin-top:44px;padding:46px 6% 36px;border-radius:11px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10'%3E%3Cpath fill='%23D90F23' d='M8 0h14l-7 10H1Z'/%3E%3Cpath fill='%23140B0A' d='M32 0h14l-7 10H25Z'/%3E%3C/svg%3E") repeat-x top}
+.air h2{margin:0;font-size:clamp(30px,3.4vw,42px);max-width:12em;text-align:center}
+footer{padding:26px 5%;text-align:center;font-size:14px}
+footer p{max-width:760px;margin:0 auto}
 @media(max-width:760px){
-body{font-size:16px}
-section,footer{padding-block:38px}
-h1{font-size:clamp(32px,9.2vw,48px)}
-#language{display:block;font-size:1.26em}
-h1 br{display:none}
-.brand{font-size:23px}
-form{gap:4px;margin-top:18px}
-select,#hold{font-size:14px}
-select{padding:0 19px 0 6px;background-position:right 5px center;background-size:10px}
-#hold{padding:0 7px;width:84px;gap:5px}
-.lanes b,.pages{font-size:clamp(12px,3.4vw,16px)}
+body{font-size:17px}
+section{padding-block:46px}
+.top{gap:4px 16px;margin-top:8px}
+.brand{font-size:25px}
+.top a{font-size:16px}
+header>p{font-size:18px}
+.now{font-size:18px;margin-top:20px}
+.lanes b{font-size:clamp(12px,3.5vw,16px)}
 .height{font-size:clamp(21px,5.8vw,32px)}
-header small{font-size:13px;padding-bottom:14px}
-#wall{display:grid;grid-template-columns:repeat(3,1fr)}
-#wall button{padding:6px 1px}
-#wall button:last-child{grid-column:span 2}
-#bits b{font-size:28px;padding:8px 10px}
-#bits{min-height:58px}
-article{grid-template-columns:1fr 1fr;gap:14px 12px;align-items:start}
-article canvas{grid-area:2/1/3/3;width:165px;justify-self:center}
-article strong{grid-area:1/2;align-self:center;font-size:36px}
-article h3{align-self:center}
-.tests{display:block;padding-top:20px}
-.facts{gap:22px 12px;font-size:14px}
-.numbers{font-size:clamp(25px,7vw,34px)}
-.take,footer{grid-template-columns:100%;gap:22px}
-.install{padding:9px}
-code{font-size:13px}
-#take .solid,footer .solid{padding:12px;font-size:15px}
-#take a,footer a{overflow-wrap:anywhere}
-footer{grid-template-columns:30% 1fr;gap:16px}
-footer>div{display:contents}
-footer h2{font-size:clamp(24px,6.7vw,34px);margin:0}
-footer p,nav,.links{grid-column:1/-1;margin:0}
-.links a{flex:auto}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-nav a{padding:0 6px 0 8px;font-size:15px;min-width:0}
+.two,.me{grid-template-columns:100%;gap:26px}
+.code{flex-direction:column;align-items:stretch;padding:16px}
+dl{grid-template-columns:100%;gap:4px}
+dd{margin-bottom:12px}
+textarea{font-size:28px}
 }
-
+@media(max-width:480px){.links{grid-template-columns:100%}.go .btn{width:100%}#wall{gap:6px}#wall button{padding:2px 13px}td,th{padding-left:8px;font-size:15px}}
 </style>
-<header>
-<div class="brand"><svg width="42" height="30" viewBox="0 0 42 30" fill="currentColor"><path d="M10 2h32L24 28H5l6-9H0l2-3h16l2-3H5l2-3h19l2-3H7Z"/></svg>Tez Indic</div>
-
-<h1>Both are reading <span id="language">Hindi.</span> Right now.</h1>
-<form onsubmit="return false">
-<select id="lang" aria-label="Language"></select>
-<select id="task" aria-label="Job"><option value="script_convert">Change the script</option><option value="normalize">Clean the text</option><option value="syllabify">Split into syllables</option></select>
-
-<button type="button" id="hold" class="solid">Play</button>
-</form>
-<div class="sky"><canvas></canvas></div>
+<header class="red">
+<nav class="top" aria-label="Main"><div class="brand"><svg width="42" height="30" viewBox="0 0 42 30" fill="currentColor" aria-hidden="true"><path d="M10 2h32L24 28H5l6-9H0l2-3h16l2-3H5l2-3h19l2-3H7Z"/></svg>Tez</div>
+<a href="/guide">Guide</a><a href="#contact">Contact</a><a href="https://github.com/basithladdu/tez-indic" aria-label="Tez on GitHub"><img src="logos/github.svg" width="26" height="26" alt=""></a></nav>
+<h1><span lang="hi">तेज़</span> means fast</h1>
+<p>Tez is <b>indic-nlp-library</b>, the Python toolkit for Indian languages, rebuilt in Blood. Same output, 17 languages.</p>
+<div><a class="btn main" href="https://github.com/basithladdu/tez-indic"><img class="mono" src="logos/github.svg" width="26" height="26" alt="">Get Tez on GitHub <span>Free</span></a></div>
+<div class="now"><label for="lang">Both are reading</label><select id="lang"></select><button type="button" id="hold">Play</button><select id="task" hidden aria-hidden="true"><option value="script_convert"></option><option value="normalize"></option><option value="syllabify"></option></select></div>
+<div class="sky"><canvas role="img" aria-label="Two piles of paper growing next to Indian landmarks. The Tez pile grows much faster."></canvas></div>
 <div class="scores"><div class="lanes">
-<div><b>The old library</b><span class="height" id="old">0 cm</span><span class="pages" id="oldPages">0 pages</span></div>
-<div><b>Tez</b><span class="height" id="ours">0 cm</span><span class="pages" id="oursPages">0 pages</span></div>
+<div><b>indic-nlp-library</b><span class="height" id="old">0 cm</span></div>
+<div><b>Tez</b><span class="height" id="ours">0 cm</span></div>
 <div><b id="name">Cutting chai</b><span class="height" id="scale">0.09 m</span></div>
 </div></div>
-
-<small>Tez runs in your browser now. The old library can't, so it moves at the speed we measured on a server. 1 page = 1,800 letters, 1 sheet = 0.1 mm.</small>
+<p class="small">Each page they finish goes on the pile. Tez is really running in your browser. indic-nlp-library can't, so its pile grows at the speed we measured on a server.</p>
 </header>
-<section id="type">
-<h2>Type anything</h2>
-<textarea rows="1" id="in" aria-label="Type anything" dir="auto">नमस्ते भारत</textarea>
-<div id="wall"></div>
-<div id="bits"></div>
+
+<section class="mid" id="get">
+<h2>Get Tez</h2>
+<p>Works on its own. You don't need indic-nlp-library.</p>
+<div class="tabs" role="group" aria-label="Your computer"><button data-os="manylinux_2_34_x86_64">Linux</button><button data-os="win_amd64">Windows</button><button data-os="manylinux_2_34_aarch64">Linux on ARM</button></div>
+<div class="code"><code id="pip"></code><button data-copy="pip">Copy</button></div>
+<div class="go"><a class="btn main" href="https://github.com/basithladdu/tez-indic"><img class="mono" src="logos/github.svg" width="26" height="26" alt="">Get the code</a><a class="btn" href="/guide">Read the guide</a></div>
+<p class="small">Needs Python 3.8 or newer. There is no Mac version yet.</p>
 </section>
-<section id="fair" class="red">
-<h2>How is it different?</h2>
-<article>
-<h3>Splitting syllables</h3>
-<canvas width="300" height="148" aria-hidden="true"></canvas>
-<div><b>The old library</b>Opens a big table for every letter.</div>
-<div><b>Tez</b>Keeps the answer in 128 bytes.</div>
-<strong><span data-count>1,134</span>×</strong>
-</article>
-<article>
-<h3>Cleaning text</h3>
-<canvas width="300" height="148" aria-hidden="true"></canvas>
-<div><b>The old library</b>Reads each Hindi line 35 times.</div>
-<div><b>Tez</b>Reads it once.</div>
-<strong><span data-count>6.6</span>×</strong>
-</article>
-<article>
-<h3>Changing script</h3>
-<canvas width="300" height="148" aria-hidden="true"></canvas>
-<div><b>The old library</b>Changes one letter at a time in Python.</div>
-<div><b>Tez</b>Is compiled Blood code.</div>
-<strong><span data-count>34</span>×</strong>
-</article>
-<div class="tests"><b>Same text back in all 159 tests, byte for byte.</b>
-<a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">All ten jobs, and how we tested</a></div>
-<small>The number for the typical language of the 17 we tested, on one core.</small>
-<div class="facts">
-<div><b>101 MB of Hindi into Telugu letters</b>
-<div class="row"><span>Old library</span><span class="numbers"><span data-count>9.4</span> s</span></div>
-<div class="bar" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
-<div class="row"><span>Tez</span><span class="numbers"><span data-count>0.23</span> s</span></div>
-<div class="bar" aria-hidden="true"><i style="--ratio:0.02447"></i></div></div>
-<div><b>Install</b>
-<div class="row"><span>Old library</span><span class="numbers"><span data-count>160</span> MB</span></div>
-<div class="area" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
-<div class="row"><span>Tez</span><span class="numbers"><span data-count>0.6</span> MB</span></div>
-<div class="area" aria-hidden="true"><i style="--ratio:0.00375"></i></div></div>
-<div><b>Start and clean one word</b>
-<div class="row"><span>Old library</span><span class="numbers"><span data-count>401</span> ms</span></div>
-<div class="bar" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
-<div class="row"><span>Tez</span><span class="numbers"><span data-count>1.5</span> ms</span></div>
-<div class="bar" aria-hidden="true"><i style="--ratio:0.00374"></i></div></div>
-<div><b>Memory</b>
-<div class="row"><span>Old library</span><span class="numbers"><span data-count>105</span> MB</span></div>
-<div class="bar" aria-hidden="true"><i style="--ratio:1.00000"></i></div>
-<div class="row"><span>Tez</span><span class="numbers"><span data-count>14</span> MB</span></div>
-<div class="bar" aria-hidden="true"><i style="--ratio:0.13333"></i></div></div>
-</div>
-<p>Fastest of the other tools we tried: 16 ms for 1 MB. Tez: 3.5 ms. They know more scripts than we do.</p>
+
+<section style="padding-top:0"><div class="card two">
+<div><h2>Already using indic-nlp-library?</h2><p>Add this line above your other imports. The rest of your code stays the same.</p></div>
+<div class="code"><code id="line">import tez_indic; tez_indic.speed_up()</code><button data-copy="line">Copy</button></div>
+</div></section>
+
+<section class="mid" id="type" style="padding-top:0">
+<h2>Try it</h2>
+<p>Type in any Indian script, then pick another.</p>
+<textarea rows="1" id="in" aria-label="Your text" dir="auto">नमस्ते भारत</textarea>
+<div id="wall" role="group" aria-label="Change the script to"></div>
+<p id="say" role="status"></p>
 </section>
-<section id="take">
-<h2>Take it</h2>
-<div class="take">
-<video controls playsinline preload="none" poster="poster.jpg" width="1920" height="1080" src="tez-indic.mp4"></video>
 
-<div><div class="install"><code id="pip">pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.1-py3-none-manylinux_2_34_x86_64.whl</code><button class="solid" id="copy">Copy</button></div>
-<a class="solid" href="https://github.com/basithladdu/tez-indic">Get the code: basithladdu/tez-indic</a>
-<p>The rules and tables are from <a href="https://github.com/anoopkunchukuttan/indic_nlp_library">indic-nlp-library</a> by Anoop Kunchukuttan. The hard thinking is theirs. We made it fast.</p>
-<p>No Mac version yet. The Windows one hasn't been tried on a real Windows PC.</p>
-<small>Texts: Universal Declaration of Human Rights. Assamese, Odia and Konkani from Wikipedia, CC BY-SA 4.0. Sindhi uses the Hindi text.</small>
-</div></div></section>
-<footer>
-<img src="basith.webp" width="560" height="700" alt="Basith, smiling, in a black hoodie">
-<div><h2>I'm Basith, and I made Tez Indic</h2>
-<p>I make apps, and I do stuff. I also run <a href="https://www.wedevit.in">WEDEVIT</a>, a startup and software development agency.</p>
+<section style="background:#fff"><div class="two">
+<div><h2>A big file, start to finish</h2>
+<p>We turned 101 MB of Hindi into Telugu letters with both. The two files came out the same, byte for byte.</p>
+<dl id="bars"><dt>indic-nlp-library</dt><dd><i style="--r:1;--t:3s"></i><b class="big">9.4 s</b></dd><dt>Tez</dt><dd><i class="us" style="--r:.0245;--t:.0734s"></i><b class="big">0.23 s</b></dd></dl>
+<p class="small">One core each, same computer. Try it on your own text: <a href="/guide#7-check-it-yourself">how to check us</a>.</p></div>
+<video controls playsinline preload="none" poster="poster.jpg" width="1920" height="1080" src="tez-indic.mp4" aria-label="Tez launch film, 26 seconds"></video>
+</div></section>
 
-<nav>
-<a href="https://wa.me/919553321211"><img src="logos/whatsapp.svg" alt="">WhatsApp</a>
-<a href="https://x.com/basithladoo"><img src="logos/x.svg" alt="">X</a>
-<a href="https://instagram.com/basithladdu"><img src="logos/instagram.svg" alt="">Instagram</a>
-<a href="https://github.com/basithladdu"><img src="logos/github.svg" alt="">GitHub</a>
-<a href="mailto:basithladoo@gmail.com"><img src="logos/gmail.svg" alt="">Email me</a>
-<a href="mailto:workwithdevit@gmail.com"><img src="logos/gmail.svg" alt="">Email WEDEVIT</a>
-</nav>
+<section><div class="asks">
+<h2>Good questions</h2>
+<details><summary>Do I still need indic-nlp-library?</summary><p>No. Its rules and word lists are already inside Tez. You only need it if you want to keep your old code and speed it up with the one line above.</p></details>
+<details><summary>Is the output really the same?</summary><p>Yes. We ran every command and option through both, on real text and on random text made to break them. In four places indic-nlp-library has a bug, and there Tez gives the right answer instead. <a href="/guide#8-where-the-answers-differ">See the four</a>.</p></details>
+<details><summary>How fast is each job?</summary><table><tr><th>Job</th><th>indic-nlp-library</th><th>Tez</th><th>Faster</th></tr><tr><td>Split into syllables</td><td>3,123 ms</td><td>2.7 ms</td><td><b>1,134×</b></td></tr><tr><td>Change the script</td><td>133 ms</td><td>4.0 ms</td><td><b>34×</b></td></tr><tr><td>From English letters</td><td>79 ms</td><td>2.5 ms</td><td><b>31×</b></td></tr><tr><td>To English letters</td><td>71 ms</td><td>3.1 ms</td><td><b>23×</b></td></tr><tr><td>One script for all</td><td>60 ms</td><td>3.3 ms</td><td><b>19×</b></td></tr><tr><td>Split words into parts</td><td>169 ms</td><td>9.0 ms</td><td><b>16×</b></td></tr><tr><td>Split off punctuation</td><td>50 ms</td><td>4.8 ms</td><td><b>10×</b></td></tr><tr><td>Put punctuation back</td><td>98 ms</td><td>10.9 ms</td><td><b>8.9×</b></td></tr><tr><td>Clean the text</td><td>22 ms</td><td>3.3 ms</td><td><b>6.6×</b></td></tr><tr><td>One sentence per line</td><td>23 ms</td><td>6.3 ms</td><td><b>3.3×</b></td></tr></table><p class="small">The middle one of 17 languages, one core, 0.05 to 1 MB of text. Syllables gain so much because indic-nlp-library opens a table for every letter. <a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">Every number</a>.</p></details>
+<details><summary>Isn't anything faster than Python?</summary><p>Mostly, yes. So we raced the tools written in Rust too. The fastest one we found took 16 ms to change the script of 1 MB. Tez took 3.5 ms. They know more scripts than Tez does.</p></details>
+<details><summary>What can't it do?</summary><p>It has no Mac version, needs Linux from about 2022 or later, and hasn't been tried on a real Windows PC yet. One short sentence at a time gains little, so give it a list or a file. It doesn't translate.</p></details>
+</div></section>
 
-<div class="links"><a class="solid light" href="https://www.wedevit.in">Want us to build your software?</a>
-<a class="solid light" href="https://buymeacoffee.com/basithladdu"><img width="19" height="27" src="buymeacoffee.svg" alt="">Buy me a coffee</a>
+<section class="red mid">
+<h2>Built on indic-nlp-library, by Anoop Kunchukuttan</h2>
+<p>The rules, tables and word lists are Anoop's work, shared with everyone. I only made them fast.</p>
+<div class="go"><a class="btn" href="https://github.com/anoopkunchukuttan/indic_nlp_library"><img class="mono" src="logos/github.svg" width="26" height="26" alt="">See indic-nlp-library</a><a class="btn" href="https://github.com/anomalyco/blood"><img class="mono" src="logos/github.svg" width="26" height="26" alt="">See Blood</a></div>
+</section>
+
+<section id="contact" tabindex="-1">
+<div class="me">
+<div><img class="photo" src="basith.webp" width="560" height="700" alt="Basith, smiling, in a black hoodie" loading="lazy">
+<h2>I'm Basith</h2>
+<p>I make apps, and I do stuff. I also run <a href="https://www.wedevit.in">WEDEVIT</a>, a startup and software development agency.</p></div>
+<div class="links">
+<a class="btn cof" href="https://buymeacoffee.com/basithladdu" target="_blank" rel="noopener"><img src="buymeacoffee.svg" width="24" height="34" alt=""><b>Buy me a coffee<span>Support me, if you like</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
+<a class="btn " href="https://wa.me/919553321211?text=Hi%20Basith%2C%20I%20saw%20Tez." target="_blank" rel="noopener"><img  src="logos/whatsapp.svg" width="27" height="27" alt=""><b>WhatsApp<span>Fastest way to reach me</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
+<a class="btn " href="https://x.com/basithladoo" target="_blank" rel="noopener"><img  src="logos/twitter.svg" width="27" height="27" alt=""><b>Twitter<span>@basithladoo</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
+<a class="btn " href="https://instagram.com/basithladdu" target="_blank" rel="noopener"><img  src="logos/instagram.svg" width="27" height="27" alt=""><b>Instagram<span>@basithladdu</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
+<a class="btn " href="https://github.com/basithladdu" target="_blank" rel="noopener"><img class="mono" src="logos/github.svg" width="27" height="27" alt=""><b>GitHub<span>basithladdu</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
+<a class="btn " href="mailto:basithladoo@gmail.com" target="_blank" rel="noopener"><img  src="logos/gmail.svg" width="27" height="27" alt=""><b>Email me<span>basithladoo@gmail.com</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
+<a class="btn " href="mailto:workwithdevit@gmail.com" target="_blank" rel="noopener"><img  src="logos/gmail.svg" width="27" height="27" alt=""><b>Email WEDEVIT<span>workwithdevit@gmail.com</span></b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a>
 </div></div>
-</footer>
+<div class="air"><h2>Want us to build your software?</h2><a class="btn" href="https://www.wedevit.in" target="_blank" rel="noopener"><img class="mono" src="logos/wedevit.png" width="30" height="30" alt="">WEDEVIT <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M8 6h10v10"/></svg></a></div>
+</section>
+<footer><p>Texts in the race: Universal Declaration of Human Rights. Assamese, Odia and Konkani from Wikipedia, CC BY-SA 4.0. Sindhi uses the Hindi text. 1 page is 1,800 letters, 1 sheet is 0.1 mm.</p></footer>
 <script src="tez.js"></script>
 <script src="art.js"></script>
 <script>
@@ -252,15 +214,21 @@ const wall = $('wall');
 
 const scriptOf = s => { for (const c of s) { const k = c.codePointAt(0), f = S.find(x => k >= x[3] && k < x[3] + 128 && k != 0x964 && k != 0x965); if (f) return f[0]; } };
 
-let copyTimer
-$('copy').onclick=async()=>{
-  try{
-    await navigator.clipboard.writeText($('pip').textContent)
-    show('copy','Copied')
-  }catch{show('copy','Copy failed')}
-  clearTimeout(copyTimer)
-  copyTimer=setTimeout(()=>show('copy','Copy'),1200)
+document.querySelectorAll('[data-copy]').forEach(button=>button.onclick=async()=>{
+  let say='Copied'
+  try{await navigator.clipboard.writeText($(button.dataset.copy).textContent)}
+  catch{getSelection().selectAllChildren($(button.dataset.copy));say='Selected'}
+  button.textContent=say
+  clearTimeout(button.timer)
+  button.timer=setTimeout(()=>button.textContent='Copy',1500)
+})
+const systems=[...document.querySelectorAll('[data-os]')]
+function system(chosen){
+  for(const b of systems)b.setAttribute('aria-pressed',b===chosen)
+  show('pip','pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-'+chosen.dataset.os+'.whl')
 }
+for(const b of systems)b.onclick=()=>system(b)
+system(systems[/Windows/.test(navigator.userAgent)?1:0])
 
 const marks=[
  ['chai',.09,'Cutting chai','a cutting-chai glass',0],
@@ -452,7 +420,6 @@ function count(bytes){
   const amounts=[elapsed*rates[lang.value][task.value][0],bytes]
   heights=amounts.map((n,i)=>{
     const pages=Math.floor(n*sampleInfo.chars/(1800*sampleInfo.size)),m=pages/10000,key=i?'ours':'old'
-    show(key+'Pages',pages.toLocaleString('en-US')+(pages===1?' page':' pages'))
     show(key,height(m))
     return m
   })
@@ -502,8 +469,7 @@ function prepare(){
   sampleInfo=null
   // Keep the last frame and its scores together until the first new slice.
   if(!playing){
-    for(const k of ['ours','old']){show(k,'0 cm');show(k+'Pages','0 pages')}
-    show('language',languages[lang.value]+'.')
+    for(const k of ['ours','old']){show(k,'0 cm')}
     mark=view=elapsed=0
     shown=heights=[0,0]
     show('name',marks[0][2]);show('scale','0.09 m')
@@ -526,7 +492,6 @@ worker.onmessage=({data:d})=>{
   if(!active)return
   const first=!total
   if(first){
-    show('language',languages[lang.value]+'.')
     words=sampleInfo.sample.split(/\s+/).filter(w=>w.length>2 && w.length<10)
     if(!words.length)words=[sampleInfo.sample.slice(0,6)]
     mark=view=0
@@ -566,7 +531,8 @@ const labels='देवनागरी বাংলা ਗੁਰਮੁਖੀ ગ
 let source=input.value,selected=0,touched=false,inView=false,cycle
 scripts.forEach(([code,name],i)=>{
   const button=document.createElement('button')
-  button.innerHTML=labels[i]?'<b lang="'+code+'">'+labels[i]+'</b><small>'+name+'</small>':name
+  button.textContent=labels[i]||'English letters'
+  if(labels[i]){button.lang=code;button.title=button.ariaLabel=name}
   button.id="w-"+code
   button.onclick=()=>{touch();convert(i)}
   wall.append(button)
@@ -575,24 +541,13 @@ function convert(index){
   selected=index
   const from=scriptOf(source)||'en', to=scripts[index][0],blocked=urdu.test(source)
   Array.from(wall.children).forEach((b,i)=>b.setAttribute('aria-pressed',!blocked && index===i))
-  show('bits',blocked?'Urdu can only be cleaned, not converted.':'')
+  show('say',blocked?"Tez can clean Urdu, but it can't change its script.":'')
   if(!tez || blocked || !source)return
   const lang=from==='en'?'hi':from
   const text=from==='en'?tez.text(['roman2indic','-l','hi'],source):source
   const result=from===to?source:to==='en'?tez.text(['indic2roman','-l',lang],text):
     lang===to?text:tez.text(['script_convert','-l',lang,'-t',to],text)
   if(input.value!==result)input.value=result
-  const code=to==='en'?lang:to
-  for(const word of (to==='en'?text:result).trim().split(/\s+/)){
-    if(!word)continue
-    const span=document.createElement('span')
-    for(const bit of tez.text(['syllabify','-l',code],word).trim().split(/\s+/)){
-      const b=document.createElement('b')
-      b.textContent=bit
-      span.append(b)
-    }
-    $('bits').append(span)
-  }
 }
 function touch(){touched=true;clearInterval(cycle)}
 for(const event of ['pointerdown','focusin','keydown','touchstart'])panel.addEventListener(event,touch)
@@ -611,23 +566,6 @@ new IntersectionObserver(([entry])=>{inView=entry.intersectionRatio>0;rotate()},
 document.onvisibilitychange=()=>{sync();rotate()}
 reduced.onchange=()=>{if(reduced.matches)playing=false;sync();rotate();requestDraw()}
 
-const counters=new IntersectionObserver(entries=>{
-  for(const {target,isIntersecting} of entries){
-    if(!isIntersecting)continue
-    counters.unobserve(target)
-    if(reduced.matches)continue
-    const final=target.textContent,n=Number(final.replace(',','')),digits=final.split('.')[1]?.length||0
-    const begin=performance.now()
-    function step(now){
-      const p=Math.max(0,(now-begin)/850)
-      if(p>=1 || reduced.matches){target.textContent=final;return}
-      target.textContent=(n*(1-(1-p)**3)).toFixed(digits)
-      requestAnimationFrame(step)
-    }
-    requestAnimationFrame(step)
-  }
-})
-document.querySelectorAll('[data-count]').forEach(el=>counters.observe(el))
-document.querySelectorAll('article canvas').forEach(illustrate)
-
+// the bars grow at the true ratio, once they are seen
+new IntersectionObserver(([e],o)=>{if(e.isIntersecting){o.disconnect();e.target.classList.add('run')}},{threshold:.6}).observe($('bars'))
 </script></html>

@@ -9,37 +9,34 @@
 from tez_indic import loader
 from tez_indic import langinfo
 from tez_indic.script.indic_scripts import * 
-from tez_indic._later import _Later
-np = _Later('numpy')
-pd = _Later('pandas')
-import gzip
-import sys 
+from tez_indic.script import _vector
+import math
 
 def equal(v1,v2): 
-    return 0.0 if  np.sum( xor_vectors(v1, v2)) > 0  else 1.0
+    return 0.0 if  _vector.total( xor_vectors(v1, v2)) > 0  else 1.0
 
 def dice(v1,v2):
-    dotprod=2*float(np.dot( v1, v2.T ))
+    dotprod=2*_vector.dot(v1, v2)
     return dotprod/float(len(v1)+len(v2))
 
 def jaccard(v1,v2):
-    dotprod=float(np.dot( v1, v2.T ))
+    dotprod=_vector.dot(v1, v2)
     return dotprod/float(len(v1)+len(v2)-dotprod)
 
 def cosine(v1,v2):
-    dotprod=float(np.dot( v1, v2.T ))
-    norm1=float(np.dot( v1, v1.T ))
-    norm2=float(np.dot( v2, v2.T ))
-    return ((dotprod)/(np.sqrt(norm1*norm2)+0.00001))
+    dotprod=_vector.dot(v1, v2)
+    norm1=_vector.dot(v1, v1)
+    norm2=_vector.dot(v2, v2)
+    return ((dotprod)/(math.sqrt(norm1*norm2)+0.00001))
 
 def dotprod(v1,v2): 
-    return float(np.dot( v1, v2.T ))
+    return _vector.dot(v1, v2)
 
 def sim1(v1,v2,base=5.0): 
-    return np.power(base,dotprod(v1,v2)) 
+    return math.pow(base,dotprod(v1,v2)) 
 
 def softmax(v1,v2): 
-    return sim1(v1,v2,np.e)
+    return sim1(v1,v2,math.e)
 
 def create_similarity_matrix(sim_func,slang,tlang,normalize=True):
 
@@ -49,18 +46,24 @@ def create_similarity_matrix(sim_func,slang,tlang,normalize=True):
 
     if sim_func in (equal,dice,jaccard,cosine,dotprod,sim1,softmax):
         # these depend only on how many bits each vector has and how many they share
-        m1,m2=np.array(a),np.array(b)
-        shared=m1@m2.T
-        kinds=shared*10000+m1.sum(axis=1)[:,None]*100+m2.sum(axis=1)[None,:]
-        found,where,back=np.unique(kinds,return_index=True,return_inverse=True)
-        values=np.array([ sim_func(a[k//len(b)],b[k%len(b)]) for k in where.tolist() ],dtype=float)
-        sim_mat=values[back].reshape(len(a),len(b))
+        bits=lambda v: sum(1<<i for i,x in enumerate(v) if x)
+        m1,m2=[ bits(v) for v in a ],[ bits(v) for v in b ]
+        n1,n2=[ _vector.total(v) for v in a ],[ _vector.total(v) for v in b ]
+        known={}
+        sim_mat=[]
+        for i,x in enumerate(m1):
+            line=[]
+            for j,y in enumerate(m2):
+                kind=(bin(x&y).count('1'),n1[i],n2[j])
+                value=known.get(kind)
+                if value is None:
+                    value=known[kind]=float(sim_func(a[i],b[j]))
+                line.append(value)
+            sim_mat.append(line)
     else:
-        sim_mat=np.array([ [ sim_func(x,y) for y in b ] for x in a ],dtype=float)
+        sim_mat=[ [ float(sim_func(x,y)) for y in b ] for x in a ]
 
     if normalize: 
-        sums=np.sum(sim_mat, axis=1)
-        sim_mat=(sim_mat.transpose()/sums).transpose()
+        sim_mat=[ [ v/total for v in line ] for line in sim_mat for total in (_vector.line_total(line),) ]
 
-    return sim_mat
-
+    return _vector.rows(sim_mat)

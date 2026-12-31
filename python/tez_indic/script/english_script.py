@@ -6,9 +6,9 @@
 #  LICENSE file in the root directory of this source tree.
 # 
 
-from tez_indic._later import _Later
-np = _Later('numpy')
-pd = _Later('pandas')
+import sys
+
+from tez_indic.script import _vector
 
 from tez_indic import common
 from tez_indic.common import IndicNlpException
@@ -94,13 +94,11 @@ def init():
     To be called by library loader, do not call it in your program 
     """
 
-    global ENGLISH_PHONETIC_DATA, ENGLISH_PHONETIC_VECTORS, PHONETIC_VECTOR_LENGTH, PHONETIC_VECTOR_START_OFFSET
+    global ENGLISH_PHONETIC_VECTORS, _VALID, PHONETIC_VECTOR_LENGTH
 
-    ENGLISH_PHONETIC_DATA=pd.read_csv(common.get_resources_path()+'/script/english_script_phonetic_data.csv',encoding='utf-8')    
+    ENGLISH_PHONETIC_VECTORS,_VALID=_vector.read_table('english_script_phonetic_data.csv',PHONETIC_VECTOR_START_OFFSET)
 
-    ENGLISH_PHONETIC_VECTORS=ENGLISH_PHONETIC_DATA.iloc[:,PHONETIC_VECTOR_START_OFFSET:].values
-
-    PHONETIC_VECTOR_LENGTH=ENGLISH_PHONETIC_VECTORS.shape[1]
+    PHONETIC_VECTOR_LENGTH=len(ENGLISH_PHONETIC_VECTORS[0])
 
     _init_arpabet()
 
@@ -117,10 +115,13 @@ def _init_arpabet():
 
 def __getattr__(name):
     """The tables are read the first time something asks for them."""
-    if name in ('ENGLISH_PHONETIC_DATA', 'ENGLISH_PHONETIC_VECTORS'):
+    if name in ('ENGLISH_PHONETIC_VECTORS', '_VALID'):
         init()
-        return globals()[name]
-    raise AttributeError(name)
+    elif name=='ENGLISH_PHONETIC_DATA':
+        globals()[name]=_vector.read_frame('english_script_phonetic_data.csv')
+    else:
+        raise AttributeError(name)
+    return globals()[name]
 
 def phoneme_to_offset(ph): 
     return ARPABET_ID_MAP[ph]
@@ -141,13 +142,12 @@ def in_range(offset):
     return offset>=SCRIPT_RANGE_START and offset<SCRIPT_RANGE_END 
 
 def get_phonetic_info(lang): 
-    if 'ENGLISH_PHONETIC_DATA' not in globals():
-        init()
-    return (ENGLISH_PHONETIC_DATA, ENGLISH_PHONETIC_VECTORS)
+    this=sys.modules[__name__]
+    return (this.ENGLISH_PHONETIC_DATA, this.ENGLISH_PHONETIC_VECTORS)
 
 def invalid_vector():
     ##  TODO: check if np datatype is correct?
-    return np.array([0]*PHONETIC_VECTOR_LENGTH)
+    return _vector.row([0]*PHONETIC_VECTOR_LENGTH)
 
 def get_phonetic_feature_vector(p,lang):
 
@@ -156,10 +156,11 @@ def get_phonetic_feature_vector(p,lang):
     if not in_range(offset): 
         return invalid_vector()
 
-    phonetic_data, phonetic_vectors= get_phonetic_info(lang)
+    if '_VALID' not in globals():
+        init()
 
-    if phonetic_data.iloc[offset]['Valid Vector Representation']==0: 
+    if not _VALID[offset]: 
         return invalid_vector()
 
-    return phonetic_vectors[offset]
+    return ENGLISH_PHONETIC_VECTORS[offset]
 

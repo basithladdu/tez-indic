@@ -6,7 +6,7 @@
 
 Ordinary files, about 1 MB or less, one core, middle of 17 languages:
 
-| job | text | original | tez | faster | range over languages |
+| job | text | indic-nlp-library | Tez | faster | range over languages |
 |---|---:|---:|---:|---:|---|
 | sentence_split: one sentence per line | 1.00 MB | 23 ms | 6.3 ms | **3.3×** | 1.8 (sd) to 7.8 (ur) |
 | normalize: clean up the text | 1.00 MB | 22 ms | 3.3 ms | **6.6×** | 3.6 (si) to 19 (ur) |
@@ -19,13 +19,13 @@ Ordinary files, about 1 MB or less, one core, middle of 17 languages:
 | script_convert: change script | 1.00 MB | 133 ms | 4.0 ms | **34×** | 24 (ta) to 42 (si) |
 | syllabify: split words into syllables | 0.20 MB | 3,123 ms | 2.7 ms | **1,134×** | 922 (mr) to 1,463 (te) |
 
-All 159 outputs were the same as the original's, byte for byte, in all 8 runs of each.
-Most jobs are 3 to 35 times faster. Syllables are about 1,100 times faster, and that is not a normal case: the original
+All 159 outputs were the same as indic-nlp-library's, byte for byte, in all 8 runs of each.
+Most jobs are 3 to 35 times faster. Syllables are about 1,100 times faster, and that is not a normal case: indic-nlp-library
 opens a pandas table for every single letter. Don't quote that number for the whole library.
 
 ## Against other fast converters
 
-The original is slow Python, so beating it is not enough. These are the best other script converters we found, turning
+indic-nlp-library is slow Python, so beating it is not enough. These are the best other script converters we found, turning
 1 MB of Hindi into Telugu letters, one core, 7 runs:
 
 | program | time | words the same as ours |
@@ -50,23 +50,23 @@ Grantha or IAST, use them. Each got the text both whole and line by line, and it
 | syllabify | 0.67 s | 0.22 s | 78 MB |
 | script_convert | 0.24 s | 0.10 s | 71 MB |
 
-The original on the same file, Hindi to Telugu letters (`script_convert`), one core, loading not counted: 9.3, 9.4 and 10.1 s. Tez in the same session, whole program: 0.23 s. The two answers were the same, byte for byte. (`tests/bench_big_original.py`)
+indic-nlp-library on the same file, Hindi to Telugu letters (`script_convert`), one core, loading not counted: 9.3, 9.4 and 10.1 s. Tez in the same session, whole program: 0.23 s. The two answers were the same, byte for byte. (`tests/bench_big_original.py`)
 
-At its measured speed the original would need about 26 minutes for the syllables. We did not sit through that.
+At its measured speed indic-nlp-library would need about 26 minutes for the syllables. We did not sit through that.
 
 ## Small
 
-| | original | tez |
+| | indic-nlp-library | Tez |
 |---|---:|---:|
 | what you install | 160 MB, 31 Python packages | 0.6 MB, one file |
 | start and clean one word | 401 ms | 1.5 ms |
 | memory for one word | 105 MB | 14 MB |
 
-Splitting words into parts also needs word models: 7 MB with ours, a 209 MB download (which holds other data too) with the original.
+Splitting words into parts also needs word models: 7 MB with ours, a 209 MB download (which holds other data too) with indic-nlp-library.
 
 ## Every language
 
-Times faster, same runs as the first table. Empty: the original can't do it.
+Times faster, same runs as the first table. Empty: indic-nlp-library can't do it.
 
 | | sentence_split | normalize | detokenize | tokenize | morph | script_unify | indic2roman | roman2indic | script_convert | syllabify |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -94,16 +94,16 @@ We read how others do it first: "Fair Benchmarking Considered Difficult" (Raasve
 and the tests of tokbench and gigatoken. From them:
 
 1. **Same machine, same text, one core each.** Intel Xeon at 2.1 GHz, 4 cores, 16 GB, Linux. Python 3.13, indic-nlp-library 0.92, Blood 0.0.27.
-2. **The original gets the better deal.** It is timed warm, inside one running program: loading Python, its tables and models is not
+2. **indic-nlp-library gets the better deal.** It is timed warm, inside one running program: loading Python, its tables and models is not
    counted. Ours is timed as a whole program, start-up, reading and writing included.
-3. **New text every run.** The original remembers words it has split before, so repeating a text would flatter it, and us.
+3. **New text every run.** indic-nlp-library remembers words it has split before, so repeating a text would flatter it, and us.
 4. **They take turns**, so a slow moment of the machine hits both. 7 runs after one warm-up; the middle one counts. All runs are in `tests/bench_results.json`.
 5. **Answers first.** Every output is compared. A wrong answer would not count as a time.
 6. **Files in memory, not on disk.** Our first try used the disk, and its pauses made some runs 100 times slower than others. We threw that run away.
 7. **Real text**: Wikipedia articles in each language. Sindhi, in Devanagari, had to use the Hindi text.
 
 What we changed for fairness: `sentence_split` runs with `--like-0.92`, the same rules as the version it is compared with.
-In Urdu the original glues all lines into one; it is given the lines one by one here.
+In Urdu indic-nlp-library glues all lines into one; it is given the lines one by one here.
 
 What is missing: a run by someone else, on another kind of computer. Speeds will differ there. We expect a similar gap but have not checked.
 

@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tez guide: install, use, check</title>
+<meta name="description" content="How to install Tez, run every command, use it in Python, and check it against indic-nlp-library yourself.">
+<link rel="canonical" href="https://tez.wedevit.in/guide">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#D90F23">
+<meta property="og:title" content="Tez guide">
+<meta property="og:image" content="https://tez.wedevit.in/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@500;800&family=Anek+Latin:wdth,wght@75,800;100,500;100,800&family=Anek+Telugu:wght@500&display=swap">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;color:#140B0A;background:#F6EBD3;font:500 18px/1.55 "Anek Latin",Arial,"Anek Devanagari","Anek Telugu",sans-serif}
+a{color:inherit;text-underline-offset:3px}
+header{background:#D90F23;color:#fff4df;padding:14px max(5%,(100% - 1120px)/2) 34px}
+nav.top{display:flex;align-items:center;gap:22px}
+nav.top a{display:inline-flex;align-items:center;min-height:44px;font-weight:800;text-decoration:none}
+nav.top a:first-child{margin-right:auto;gap:8px;font-size:28px}
+nav.top img{filter:invert(1)}
+h1,h2{font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75,"wght" 800;letter-spacing:-.03em;line-height:1.05;margin:0}
+h1{font-size:clamp(48px,7vw,84px);margin-top:20px}
+h2{font-size:clamp(32px,4vw,44px);margin:64px 0 16px}
+main h2:first-of-type{margin-top:34px}
+.page{display:grid;grid-template-columns:230px minmax(0,1fr);gap:60px;padding:0 max(5%,(100% - 1120px)/2) 80px}
+.parts{position:sticky;top:0;align-self:start;padding-top:40px;display:flex;flex-direction:column;max-height:100vh;overflow:auto}
+.parts a{padding:6px 0;text-decoration:none;font-weight:700;font-size:16px;line-height:1.25}
+.parts a:hover{text-decoration:underline}
+main p,main ul{max-width:720px;margin:0 0 16px}
+main>p:first-child{font-size:20px;margin-top:40px}
+li{margin-bottom:6px}
+code{font-size:15px;background:#fff;border-radius:5px;padding:2px 6px;overflow-wrap:anywhere}
+pre{position:relative;margin:0 0 20px;background:#140B0A;color:#F6EBD3;border-radius:11px;padding:18px 104px 18px 20px;white-space:pre-wrap}
+pre code{background:none;padding:0;color:inherit}
+pre button{position:absolute;right:10px;top:9px;min-height:44px;min-width:82px;border:0;border-radius:8px;background:#F6EBD3;color:#140B0A;font:800 16px "Anek Latin",Arial,sans-serif;cursor:pointer}
+.wide{overflow-x:auto;margin-bottom:20px}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:11px}
+td,th{text-align:left;padding:10px 14px;border-top:1px solid #140b0a26;vertical-align:top}
+th{border:0;font-weight:800}
+td code{white-space:nowrap;background:#F6EBD3}
+:focus-visible{outline:3px solid #140B0A;outline-offset:3px}
+header :focus-visible{outline-color:#fff}
+@media(max-width:860px){body{font-size:17px}.page{grid-template-columns:minmax(0,1fr);gap:0}.parts{position:static;max-height:none;padding-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}.parts a{padding:9px 0}pre{padding:62px 16px 16px}pre button{left:10px;right:auto}td,th{padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<header><nav class="top" aria-label="Main"><a href="/"><svg width="42" height="30" viewBox="0 0 42 30" fill="currentColor" aria-hidden="true"><path d="M10 2h32L24 28H5l6-9H0l2-3h16l2-3H5l2-3h19l2-3H7Z"/></svg>Tez</a><a href="/#contact">Contact</a><a href="https://github.com/basithladdu/tez-indic" aria-label="Tez on GitHub"><img src="/logos/github.svg" width="26" height="26" alt=""></a></nav>
+<h1>Guide</h1></header>
+<div class="page">
+<nav class="parts" aria-label="Parts of the guide"><a href="#1-install">1. Install</a><a href="#2-your-first-file">2. Your first file</a><a href="#3-all-the-commands">3. All the commands</a><a href="#4-languages">4. Languages</a><a href="#5-in-python">5. In Python</a><a href="#6-how-fast-it-is">6. How fast it is</a><a href="#7-check-it-yourself">7. Check it yourself</a><a href="#8-where-the-answers-differ">8. Where the answers differ</a><a href="#9-what-it-can-t-do-yet">9. What it can't do yet</a><a href="#10-when-something-goes-wrong">10. When something goes wrong</a><a href="#11-questions">11. Questions</a><a href="#12-credit">12. Credit</a></nav>
+<main><p>Install it, run one command, then look up the rest when you need it.</p>
+<h2 id="1-install">1. Install</h2>
+<p>You need Python 3.8 or newer. Pick your computer:</p>
+<p><strong>Linux</strong> (Intel or AMD)</p>
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_x86_64.whl
+</code></pre>
+<p><strong>Windows</strong></p>
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-win_amd64.whl
+</code></pre>
+<p><strong>Linux on ARM</strong> (Raspberry Pi 64-bit, AWS Graviton)</p>
+<pre><button type="button">Copy</button><code>pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_aarch64.whl
+</code></pre>
+<p>Check that it works:</p>
+<pre><button type="button">Copy</button><code>tez --version
+</code></pre>
+<p>It should print <code>tez 0.92.2</code>. Nothing else gets installed, and you don't need indic-nlp-library.</p>
+<p><strong>No Python?</strong> Download the program alone from the <a href="https://github.com/basithladdu/tez-indic/tree/packages">packages branch</a>: <code>tez-linux-x64</code>, <code>tez-linux-arm64</code> or <code>tez-windows-x64.exe</code>. On Linux, run <code>chmod +x</code> on it first. <code>SHA256SUMS</code> is there to check the download.</p>
+<h2 id="2-your-first-file">2. Your first file</h2>
+<p>Put some Hindi in a file called <code>in.txt</code>, then turn it into Telugu letters:</p>
+<pre><button type="button">Copy</button><code>tez script_convert -l hi -t te in.txt out.txt
+</code></pre>
+<p>Every command works like this: the command, <code>-l</code> and the language, the file to read, the file to write. <code>out.txt</code> is replaced if it exists. Use <code>-</code> to print to the screen:</p>
+<pre><button type="button">Copy</button><code>tez script_convert -l hi -t te in.txt -
+</code></pre>
+<h2 id="3-all-the-commands">3. All the commands</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>You give it</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>normalize -l hi</code></td>
+<td>text with letters typed in different ways</td>
+<td>the same letters, written one way</td>
+</tr>
+<tr>
+<td><code>tokenize -l hi</code></td>
+<td>नमस्ते, दुनिया!</td>
+<td>नमस्ते , दुनिया !</td>
+</tr>
+<tr>
+<td><code>detokenize -l hi</code></td>
+<td>नमस्ते , दुनिया !</td>
+<td>नमस्ते, दुनिया!</td>
+</tr>
+<tr>
+<td><code>sentence_split -l hi</code></td>
+<td>डॉ. राव आज आए। वे कल जाएंगे।</td>
+<td>डॉ. राव आज आए।<br>वे कल जाएंगे।</td>
+</tr>
+<tr>
+<td><code>syllabify -l hi</code></td>
+<td>विद्यालय</td>
+<td>वि द्या ल य</td>
+</tr>
+<tr>
+<td><code>morph -l hi</code></td>
+<td>किताबें</td>
+<td>किताब ें</td>
+</tr>
+<tr>
+<td><code>script_convert -l hi -t te</code></td>
+<td>नमस्ते</td>
+<td>నమస్తే</td>
+</tr>
+<tr>
+<td><code>script_unify -l te -c hi</code></td>
+<td>నమస్తే</td>
+<td>नमस्ते</td>
+</tr>
+<tr>
+<td><code>indic2roman -l hi</code></td>
+<td>नमस्ते</td>
+<td>namaste</td>
+</tr>
+<tr>
+<td><code>roman2indic -l hi</code></td>
+<td>namaste</td>
+<td>नमस्ते</td>
+</tr>
+<tr>
+<td><code>prep -l te</code></td>
+<td>నమస్తే, భారత్!</td>
+<td>नमस्ते , भारत् !</td>
+</tr>
+<tr>
+<td><code>wc</code></td>
+<td>any text</td>
+<td>lines, words, letters</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing the script changes the letters, not the language. It doesn't translate.</p>
+<p><code>tez --help</code> lists the extra options.</p>
+<h2 id="4-languages">4. Languages</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Language</th>
+<th>Code</th>
+<th>Language</th>
+<th>Code</th>
+<th>Language</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hi</code></td>
+<td>Hindi</td>
+<td><code>bn</code></td>
+<td>Bengali</td>
+<td><code>ta</code></td>
+<td>Tamil</td>
+</tr>
+<tr>
+<td><code>mr</code></td>
+<td>Marathi</td>
+<td><code>as</code></td>
+<td>Assamese</td>
+<td><code>te</code></td>
+<td>Telugu</td>
+</tr>
+<tr>
+<td><code>ne</code></td>
+<td>Nepali</td>
+<td><code>pa</code></td>
+<td>Punjabi</td>
+<td><code>kn</code></td>
+<td>Kannada</td>
+</tr>
+<tr>
+<td><code>sa</code></td>
+<td>Sanskrit</td>
+<td><code>gu</code></td>
+<td>Gujarati</td>
+<td><code>ml</code></td>
+<td>Malayalam</td>
+</tr>
+<tr>
+<td><code>kK</code></td>
+<td>Konkani</td>
+<td><code>or</code></td>
+<td>Odia</td>
+<td><code>si</code></td>
+<td>Sinhala</td>
+</tr>
+<tr>
+<td><code>sd</code></td>
+<td>Sindhi</td>
+<td><code>ur</code></td>
+<td>Urdu</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Urdu has <code>normalize</code>, <code>tokenize</code>, <code>detokenize</code>, <code>sentence_split</code> and <code>wc</code> only.</li>
+<li><code>morph</code> has no word list for <code>as</code>, <code>ne</code>, <code>or</code>, <code>sd</code> and <code>si</code>.</li>
+<li>Sindhi means Sindhi written in Devanagari.</li>
+</ul>
+<h2 id="5-in-python">5. In Python</h2>
+<p><strong>You already use indic-nlp-library.</strong> Keep it installed, and add this line above your other imports:</p>
+<pre><button type="button">Copy</button><code>import tez_indic; tez_indic.speed_up()
+</code></pre>
+<p>Your code stays the same. To go back, delete the line.</p>
+<p><strong>You are starting fresh.</strong> You don't need indic-nlp-library. The modules have the same names, under <code>tez_indic</code>:</p>
+<pre><button type="button">Copy</button><code>from tez_indic.tokenize import indic_tokenize
+indic_tokenize.trivial_tokenize('नमस्ते, दुनिया!', 'hi')
+# ['नमस्ते', ',', 'दुनिया', '!']
+</code></pre>
+<p><strong>You have a lot of texts.</strong> Give the whole list at once. This is where you gain the most, because it uses every core:</p>
+<pre><button type="button">Copy</button><code>from tez_indic import many
+
+many.normalize(texts, 'hi')
+many.tokenize(texts, 'hi')
+many.detokenize(texts, 'hi')
+many.sentence_split(texts, 'hi')
+many.syllabify(words, 'hi')
+many.script_convert(texts, 'hi', 'te')
+many.to_roman(texts, 'hi')
+many.from_roman(texts, 'hi')
+</code></pre>
+<h2 id="6-how-fast-it-is">6. How fast it is</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>indic-nlp-library</th>
+<th>Tez</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Turn 101 MB of Hindi into Telugu letters</td>
+<td>8.2 to 10.1 s</td>
+<td>0.23 s</td>
+</tr>
+<tr>
+<td>Start and clean one word</td>
+<td>401 ms</td>
+<td>1.5 ms</td>
+</tr>
+<tr>
+<td>Install</td>
+<td>160 MB</td>
+<td>0.6 MB program, 2.9 MB Python package</td>
+</tr>
+</tbody>
+</table></div>
+<p>That is one core. Most jobs are 3 to 35 times faster. Splitting syllables is about 1,100 times faster, because indic-nlp-library opens a pandas table for every letter there.</p>
+<p><strong>When it won't help much:</strong> calling it on one short sentence at a time in Python. That gains 1.1 to 30 times. Give it a list instead.</p>
+<p>Every job and every language is in <a href="https://github.com/basithladdu/tez-indic/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>.</p>
+<h2 id="7-check-it-yourself">7. Check it yourself</h2>
+<p>Don't take our word for it. This takes about a minute:</p>
+<pre><button type="button">Copy</button><code>git clone https://github.com/basithladdu/tez-indic
+cd tez-indic
+python3 tests/test_golden.py
+</code></pre>
+<p>It compares 300 saved answers of indic-nlp-library with the answers Tez gives on your computer.</p>
+<p>To race the two on your own text, install both and run:</p>
+<pre><button type="button">Copy</button><code>pip install indic-nlp-library
+python3 tests/race.py your-file.txt hi
+</code></pre>
+<p>It times both on one core, and tells you if a single byte differs.</p>
+<h2 id="8-where-the-answers-differ">8. Where the answers differ</h2>
+<p>indic-nlp-library has a few bugs. Where a bug only changes the output, Tez copies it, so your results stay the same. It differs in four places:</p>
+<ul>
+<li><strong><code>sentence_split</code></strong> follows indic-nlp-library's GitHub code. The version on PyPI (0.92) loses text after two short forms in a row. Add <code>--like-0.92</code> if you need its exact output.</li>
+<li><strong><code>roman2indic</code></strong> in indic-nlp-library's command line converts the wrong way round. Tez converts from English letters.</li>
+<li><strong><code>lcsr</code></strong> always stops with an error there. It works in Tez.</li>
+<li><strong>Urdu</strong> keeps its lines. indic-nlp-library joins the whole file into one line.</li>
+</ul>
+<h2 id="9-what-it-can-t-do-yet">9. What it can't do yet</h2>
+<ul>
+<li><strong>Mac:</strong> there is no Mac version yet.</li>
+<li><strong>Older Linux:</strong> it needs glibc 2.34 or newer. That means Ubuntu 22.04, Debian 12, Fedora 35 or later.</li>
+<li><strong>Windows:</strong> we tested it under Wine, not on a real Windows PC.</li>
+<li><strong>Translation, speech and spell check:</strong> not included. indic-nlp-library doesn't have them either.</li>
+<li><strong>Urdu word splitting (<code>morph</code>):</strong> not included, because the Urdu word list in indic-nlp-library is a copy of the Kannada one.</li>
+</ul>
+<p>Tez is written in <a href="https://github.com/anomalyco/blood">Blood</a>, a new language that is still in early release.</p>
+<h2 id="10-when-something-goes-wrong">10. When something goes wrong</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>You see</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tez: command not found</code></td>
+<td>Run <code>python3 -m tez_indic</code> instead of <code>tez</code>.</td>
+</tr>
+<tr>
+<td><code>is not a supported wheel on this platform</code></td>
+<td>You picked the link for another computer, or your Linux is too old. See part 9.</td>
+</tr>
+<tr>
+<td><code>GLIBC_2.34 not found</code></td>
+<td>Your Linux is too old. See part 9.</td>
+</tr>
+<tr>
+<td><code>is not valid UTF-8</code></td>
+<td>Save the file as UTF-8 and try again.</td>
+</tr>
+<tr>
+<td><code>input and output are the same file</code></td>
+<td>Write to a new file name.</td>
+</tr>
+<tr>
+<td><code>no word model for ...</code></td>
+<td><code>morph</code> doesn't have that language. See part 4.</td>
+</tr>
+<tr>
+<td>Boxes or question marks on the screen</td>
+<td>Your terminal has no font for that script. The file itself is fine.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Something else? <a href="https://github.com/basithladdu/tez-indic/issues/new">Tell me on GitHub</a>. Add the command, the text and what you expected.</p>
+<h2 id="11-questions">11. Questions</h2>
+<p><strong>Do I still need indic-nlp-library?</strong>
+No. Its rules and word lists are inside Tez. You only need it for <code>speed_up()</code>, which makes your copy of it fast.</p>
+<p><strong>Is it the same output?</strong>
+Yes, except for the four places in part 8. We compared every command and option on real text and on random text made to break it. The tests are in the <a href="https://github.com/basithladdu/tez-indic/tree/main/tests">tests folder</a>.</p>
+<p><strong>Isn't anything faster than Python?</strong>
+Mostly, yes. That's why we also raced the Rust tools that change scripts. The fastest we found, indic-transliteration, took 16 ms for 1 MB. Tez took 3.5 ms. They know more scripts than Tez does.</p>
+<p><strong>Does my text leave my computer?</strong>
+No. Tez never goes online. On this website it runs inside your browser.</p>
+<p><strong>Can I use it at work?</strong>
+Yes. It has the MIT licence. Keep the licence file with it.</p>
+<p><strong>How do I remove it?</strong>
+<code>pip uninstall tez-indic</code></p>
+<h2 id="12-credit">12. Credit</h2>
+<p>The rules, tables and word lists come from <a href="https://github.com/anoopkunchukuttan/indic_nlp_library">indic-nlp-library</a> by Anoop Kunchukuttan, with parts from Urdu Hack and Morfessor. The hard thinking is theirs. If Tez helps you, give their project a star too.</p></main>
+</div>
+<script>
+document.querySelectorAll('pre button').forEach(b=>b.onclick=async()=>{
+  const code=b.nextElementSibling;let say='Copied'
+  try{await navigator.clipboard.writeText(code.textContent.trim())}catch{getSelection().selectAllChildren(code);say='Selected'}
+  b.textContent=say;setTimeout(()=>b.textContent='Copy',1500)
+})
+</script></html>

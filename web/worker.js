@@ -3,7 +3,7 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Not allowed', {status: 405})
     const url = new URL(request.url)
     if (url.protocol === 'http:') return Response.redirect(url.href.replace('http:', 'https:'), 301)
-    const file = Object.hasOwn(FILES, url.pathname) ? FILES[url.pathname] : url.pathname === '/' ? FILES['/index.html'] : null
+    const file = Object.hasOwn(FILES, url.pathname) ? FILES[url.pathname] : url.pathname === '/' ? FILES['/index.html'] : url.pathname === '/guide' || url.pathname === '/guide/' ? FILES['/guide.html'] : null
     if (!file) return new Response('Page not found', {status: 404})
     const [body, type, etag] = file, size = body.byteLength
     const headers = {'content-type': type, etag, 'cache-control': type.startsWith('text/html') ? 'no-cache, no-transform' : 'public, max-age=300',

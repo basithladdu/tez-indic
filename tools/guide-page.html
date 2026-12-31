@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tez guide: install, use, check</title>
+<meta name="description" content="How to install Tez, run every command, use it in Python, and check it against indic-nlp-library yourself.">
+<link rel="canonical" href="https://tez.wedevit.in/guide">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#D90F23">
+<meta property="og:title" content="Tez guide">
+<meta property="og:image" content="https://tez.wedevit.in/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@500;800&family=Anek+Latin:wdth,wght@75,800;100,500;100,800&family=Anek+Telugu:wght@500&display=swap">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;color:#140B0A;background:#F6EBD3;font:500 18px/1.55 "Anek Latin",Arial,"Anek Devanagari","Anek Telugu",sans-serif}
+a{color:inherit;text-underline-offset:3px}
+header{background:#D90F23;color:#fff4df;padding:14px max(5%,(100% - 1120px)/2) 34px}
+nav.top{display:flex;align-items:center;gap:22px}
+nav.top a{display:inline-flex;align-items:center;min-height:44px;font-weight:800;text-decoration:none}
+nav.top a:first-child{margin-right:auto;gap:8px;font-size:28px}
+nav.top img{filter:invert(1)}
+h1,h2{font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75,"wght" 800;letter-spacing:-.03em;line-height:1.05;margin:0}
+h1{font-size:clamp(48px,7vw,84px);margin-top:20px}
+h2{font-size:clamp(32px,4vw,44px);margin:64px 0 16px}
+main h2:first-of-type{margin-top:34px}
+.page{display:grid;grid-template-columns:230px minmax(0,1fr);gap:60px;padding:0 max(5%,(100% - 1120px)/2) 80px}
+.parts{position:sticky;top:0;align-self:start;padding-top:40px;display:flex;flex-direction:column;max-height:100vh;overflow:auto}
+.parts a{padding:6px 0;text-decoration:none;font-weight:700;font-size:16px;line-height:1.25}
+.parts a:hover{text-decoration:underline}
+main p,main ul{max-width:720px;margin:0 0 16px}
+main>p:first-child{font-size:20px;margin-top:40px}
+li{margin-bottom:6px}
+code{font-size:15px;background:#fff;border-radius:5px;padding:2px 6px;overflow-wrap:anywhere}
+pre{position:relative;margin:0 0 20px;background:#140B0A;color:#F6EBD3;border-radius:11px;padding:18px 104px 18px 20px;white-space:pre-wrap}
+pre code{background:none;padding:0;color:inherit}
+pre button{position:absolute;right:10px;top:9px;min-height:44px;min-width:82px;border:0;border-radius:8px;background:#F6EBD3;color:#140B0A;font:800 16px "Anek Latin",Arial,sans-serif;cursor:pointer}
+.wide{overflow-x:auto;margin-bottom:20px}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:11px}
+td,th{text-align:left;padding:10px 14px;border-top:1px solid #140b0a26;vertical-align:top}
+th{border:0;font-weight:800}
+td code{white-space:nowrap;background:#F6EBD3}
+:focus-visible{outline:3px solid #140B0A;outline-offset:3px}
+header :focus-visible{outline-color:#fff}
+@media(max-width:860px){body{font-size:17px}.page{grid-template-columns:minmax(0,1fr);gap:0}.parts{position:static;max-height:none;padding-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}.parts a{padding:9px 0}pre{padding:62px 16px 16px}pre button{left:10px;right:auto}td,th{padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<header><nav class="top" aria-label="Main"><a href="/"><svg width="42" height="30" viewBox="0 0 42 30" fill="currentColor" aria-hidden="true"><path d="M10 2h32L24 28H5l6-9H0l2-3h16l2-3H5l2-3h19l2-3H7Z"/></svg>Tez</a><a href="/#contact">Contact</a><a href="https://github.com/basithladdu/tez-indic" aria-label="Tez on GitHub"><img src="/logos/github.svg" width="26" height="26" alt=""></a></nav>
+<h1>Guide</h1></header>
+<div class="page">
+<nav class="parts" aria-label="Parts of the guide">{{parts}}</nav>
+<main>{{body}}</main>
+</div>
+<script>
+document.querySelectorAll('pre button').forEach(b=>b.onclick=async()=>{
+  const code=b.nextElementSibling;let say='Copied'
+  try{await navigator.clipboard.writeText(code.textContent.trim())}catch{getSelection().selectAllChildren(code);say='Selected'}
+  b.textContent=say;setTimeout(()=>b.textContent='Copy',1500)
+})
+</script></html>

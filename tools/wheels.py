@@ -3,7 +3,7 @@ Usage: python wheels.py"""
 import base64, hashlib, os, stat, zipfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 package, dist = os.path.join(root, 'python', 'tez_indic'), os.path.join(root, 'dist')
-VERSION = '0.92.1'
+VERSION = '0.92.2'
 BUILT = {'_call.abi3.so', '_call.pyd', 'libtez.so', 'libtez.dylib', 'tez.dll', 'tez', 'tez.exe'}
 SYSTEMS = {
     'manylinux_2_34_x86_64': {'libtez.so': 'libtez-linux-x64.so', 'tez': 'tez-linux-x64', '_call.abi3.so': 'call-linux-x64.so'},
@@ -22,10 +22,14 @@ for system, built in SYSTEMS.items():
     tag = f'py3-none-{system}'
     info = f'tez_indic-{VERSION}.dist-info'
     files = {**common, **{f'tez_indic/{k}': read(f'{dist}/{v}') for k, v in built.items()}}
-    about = f'Metadata-Version: 2.1\nName: tez-indic\nVersion: {VERSION}\nSummary: The Indic NLP Library\'s functions, rebuilt in Blood: same answers, much faster\nLicense: MIT\nRequires-Python: >=3.8\nProvides-Extra: phonetics\nRequires-Dist: numpy; extra == "phonetics"\nRequires-Dist: pandas; extra == "phonetics"\nDescription-Content-Type: text/markdown\n\n'
+    about = f'Metadata-Version: 2.1\nName: tez-indic\nVersion: {VERSION}\nSummary: The Indic NLP Library\'s functions, rebuilt in Blood: same answers, much faster\nLicense: MIT\nRequires-Python: >=3.8\nDescription-Content-Type: text/markdown\n\n'
     files[f'{info}/METADATA'] = about.encode() + read(f'{root}/python/README.md')
     files[f'{info}/WHEEL'] = f'Wheel-Version: 1.0\nGenerator: tez-indic\nRoot-Is-Purelib: false\nTag: {tag}\n'.encode()
-    files[f'{info}/entry_points.txt'] = b'[console_scripts]\ntez = tez_indic.__main__:main\n'
+    if 'tez.exe' in built:
+        files[f'{info}/entry_points.txt'] = b'[console_scripts]\ntez = tez_indic.__main__:main\n'
+    else:
+        # the program itself, so that running it doesn't start Python first; `python -m tez_indic` finds it there too
+        files[f'tez_indic-{VERSION}.data/scripts/tez'] = files.pop('tez_indic/tez')
     files[f'{info}/LICENSE'] = read(f'{root}/LICENSE')
     digest = lambda b: base64.urlsafe_b64encode(hashlib.sha256(b).digest()).rstrip(b'=').decode()
     files[f'{info}/RECORD'] = (''.join(f'{n},sha256={digest(b)},{len(b)}\n' for n, b in files.items()) + f'{info}/RECORD,,\n').encode()

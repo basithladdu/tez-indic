@@ -1,45 +1,57 @@
-# tez-indic
+<div align="center">
 
-The whole of [indic-nlp-library](https://github.com/anoopkunchukuttan/indic_nlp_library) (the usual
-Python library for cleaning, splitting and converting Indian-language text) rebuilt in
-[Blood](https://github.com/anomalyco/blood). It gives the same output, much faster.
+<a href="https://tez.wedevit.in"><img src="web/public/share.jpg" width="760" alt="तेज़, the Hindi word for fast, in red liquid letters"></a>
 
-Four ways to use it:
+# Tez Indic
 
-- **`tez`**, one program with all 11 commands. No Python needed.
-- **`tez_indic`**, a Python package with the same functions, plus versions that take a whole list and use every core.
-- **`tez_indic.speed_up()`**, one line that makes code already using `indicnlp` fast.
-- **`files/`**, a page to use it on your own text and files, which stay on your device.
+**[indic-nlp-library](https://github.com/anoopkunchukuttan/indic_nlp_library), the Python toolkit for Indian languages, rebuilt in [Blood](https://github.com/anomalyco/blood). Same output, much faster.**
 
-See it race: **[tez.wedevit.in](https://tez.wedevit.in)** (source in `web/`).
+[See it race](https://tez.wedevit.in) · [Guide](https://tez.wedevit.in/guide) · [Benchmarks](BENCHMARKS.md) · [What changed](CHANGELOG.md)
 
-The launch film is written in Blood too, with Bloodshot (source in `film/`).
+</div>
 
-16 language codes (hi mr sa kK ne sd bn as pa gu or ta te kn ml si) and Urdu. The 11 word models are inside.
+> The rules, tables and word lists are the work of [Anoop Kunchukuttan](https://github.com/anoopkunchukuttan/indic_nlp_library). If Tez helps you, give that project a star too.
+
+## Install
+
+On Linux, with Python 3.8 or newer:
+
+```sh
+pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.2-py3-none-manylinux_2_34_x86_64.whl
+```
+
+For Windows, Linux on ARM, or without Python, see [the guide](docs/GUIDE.md#1-install). Nothing else gets installed, and you don't need indic-nlp-library.
 
 ## Use
 
-Files for Windows, Linux and ARM Linux are on the [packages branch](https://github.com/basithladdu/tez-indic/tree/packages).
+**On files:**
 
 ```sh
-pip install https://github.com/basithladdu/tez-indic/raw/packages/tez_indic-0.92.1-py3-none-manylinux_2_34_x86_64.whl
-tez normalize -l hi in.txt out.txt
-cat in.txt | tez tokenize -l ta - -
-tez --help
+tez script_convert -l hi -t te in.txt out.txt   # Hindi into Telugu letters
+tez normalize -l hi in.txt out.txt              # clean up the text
+tez --help                                      # all 12 commands
 ```
+
+**In code that already uses indic-nlp-library**, add one line above the other imports:
 
 ```python
-import tez_indic; tez_indic.speed_up()          # indicnlp, already installed, is now fast
-
-from tez_indic import many
-many.normalize(list_of_texts, 'hi')             # all cores
+import tez_indic; tez_indic.speed_up()
 ```
+
+**In new code**, give it a whole list and it uses every core:
+
+```python
+from tez_indic import many
+many.normalize(list_of_texts, 'hi')
+```
+
+It knows 17 languages: Hindi, Marathi, Nepali, Sanskrit, Konkani, Sindhi, Bengali, Assamese, Punjabi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Sinhala and Urdu. [The guide](docs/GUIDE.md) has an example of every command.
 
 ## How fast
 
-One core, middle of 17 languages. The original is timed warm; ours includes start-up.
+One core, middle of 17 languages. indic-nlp-library is timed warm, without its loading. Tez includes its start-up.
 
-| job | original | tez | faster |
+| job | indic-nlp-library | Tez | faster |
 |---|---:|---:|---:|
 | sentence_split: one sentence per line, 1.00 MB | 23 ms | 6.3 ms | **3.3×** |
 | normalize: clean up the text, 1.00 MB | 22 ms | 3.3 ms | **6.6×** |
@@ -52,54 +64,66 @@ One core, middle of 17 languages. The original is timed warm; ours includes star
 | script_convert: change script, 1.00 MB | 133 ms | 4.0 ms | **34×** |
 | syllabify: split words into syllables, 0.20 MB | 3,123 ms | 2.7 ms | **1,134×** |
 
-So: 3 to 35 times faster at most jobs, and about 1,100 times at one, because the original opens a pandas table for every
+So: 3 to 35 times faster at most jobs, and about 1,100 times at one, because indic-nlp-library opens a pandas table for every
 letter there. Against the best Rust converter we found, changing script is about 5 times faster.
 
-A 101 MB Hindi file takes 0.08 to 0.22 seconds on four cores. Start-up is 1.5 ms against 401 ms.
+A 101 MB Hindi file into Telugu letters: 8.2 to 10.1 seconds against 0.23, on one core. Start-up is 1.5 ms against 401 ms.
 One short sentence in Python gains less (1.1 to 30 times; one word into syllables about 500), because the call itself costs time: use `many` for lists.
 
 Every number, every language, how we tested and how to repeat it: [BENCHMARKS.md](BENCHMARKS.md).
 
 ## How small
 
-`tez` is one 0.6 MB file. The original installs 160 MB: itself and 30 other Python packages.
+The program is one 0.6 MB file. The Python package is 2.9 MB with its 11 word lists. Installing indic-nlp-library brings 160 MB: itself and 30 other packages.
 
-## How we know it is the same
+## Check it yourself
 
-- `tests/test_all.py`: every command and option, against the original. 952 of 952 the same (918 of 918 again on the final build), on real Wikipedia text and on random text made to break it.
-- `tests/test_api.py`: the Python functions. 239,625 of 239,625 the same as version 0.92, and the same count against the newer GitHub code.
+```sh
+git clone https://github.com/basithladdu/tez-indic && cd tez-indic
+python3 tests/test_golden.py                # 300 saved answers of indic-nlp-library against your Tez
+python3 tests/race.py your-file.txt hi      # both on your own text; needs pip install indic-nlp-library
+```
+
+What we ran, against version 0.92 and the newer GitHub code:
+
+- `tests/test_all.py`: every command and option on Wikipedia text, and on random text made to break it. 952 of 952 the same. On text we had never used before (treebanks and fresh articles, all 17 languages), 476 of 476 the same.
+- `tests/test_api.py`: the Python functions. 239,625 of 239,625 the same.
 - `tests/test_many.py`: 576,000 list results the same as one by one.
 - `tests/test_sound.py`: every function on how letters sound, all letters of 16 languages, the same.
-- `tests/test_golden.py`: 300 saved answers of the original. Needs only Python: `python3 tests/test_golden.py`.
 
 ## Where it differs, on purpose
 
-The original has bugs. Where one only changes output, we copy it. We differ here:
+indic-nlp-library has a few bugs. Where one only changes the output, Tez copies it. It differs here:
 
-- `sentence_split` follows the GitHub code. The version on PyPI (0.92) silently **drops text** after two abbreviations in a row and splits inside web addresses. `--like-0.92` gives the old result.
-- `roman2indic` on the original's command line runs the opposite conversion. Ours converts the right way.
-- `lcsr` always raises TypeError in the original. Ours works.
-- Urdu files keep their lines. The original glues the file into one line, and needs Urdu Hack and TensorFlow; ours needs nothing.
+- `sentence_split` follows the library's GitHub code. The version on PyPI (0.92) silently **drops text** after two abbreviations in a row and splits inside web addresses. `--like-0.92` gives the old result.
+- `roman2indic` on the library's command line runs the opposite conversion. Tez converts from English letters.
+- `lcsr` always raises TypeError there. It works in Tez.
+- Urdu files keep their lines. The library glues the file into one line, and needs Urdu Hack and TensorFlow. Tez needs nothing.
 
-Copied as they are: the ITRANS spelling `L^i` cannot be read back, the relaxed nasal option removes some commas, and the Urdu word model is a byte copy of the Kannada one, so don't rely on it.
+Copied as they are: the ITRANS spelling `L^i` cannot be read back, and the relaxed nasal option removes some commas.
 
 ## Limits
 
-- Linux needs glibc 2.34 or newer. All builds need a processor from about 2009 or later (x86-64-v2), or 64-bit ARM.
+- Linux needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12). All builds need a processor from about 2009 or later (x86-64-v2), or 64-bit ARM.
 - The Windows build was tested under Wine with real Windows Python, not on a Windows PC.
-- No macOS build: linking one needs Apple's SDK.
-- The functions on how letters sound are still Python and need numpy and pandas. A table of all letter pairs is
-  about 250 times faster, one letter 9 times, comparing two letters 1.5 times.
+- No macOS build yet.
+- One short sentence at a time in Python gains 1.1 to 30 times, because the call itself costs time. Use `many` for lists.
+- The functions on how letters sound are plain Python. They need no other package, and return numpy arrays if you have numpy, lists if you don't. A table of all letter pairs is 60 to 100 times faster. Comparing two letters is about the same as before.
 - Blood is an early pre-release (built with 0.0.27) and may change under this code.
 
 ## Build
 
 `./build.sh` for this computer, `tools/all-systems.sh` for Linux, ARM Linux and Windows,
-`python3 tools/wheels.py` for the packages, `tools/web.sh` for the pages in `files/` and
-`web/public/` (serve either folder with any web server; everything runs in the browser).
+`python3 tools/wheels.py` for the packages, `tools/web.sh` for what the pages in `files/` and
+`web/public/` load, `python3 tools/guide.py` for the guide page. The launch film is made with
+Bloodshot, also in Blood (source in `film/`).
+
+## Help and mistakes
+
+Something wrong, missing or slower than we say? [Open an issue](https://github.com/basithladdu/tez-indic/issues/new). Want to change something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credit
 
-The rules, tables and models come from [indic-nlp-library](https://github.com/anoopkunchukuttan/indic_nlp_library)
+The rules, tables and word lists come from [indic-nlp-library](https://github.com/anoopkunchukuttan/indic_nlp_library)
 by Anoop Kunchukuttan, with parts of Urdu Hack and Morfessor. See `LICENSE`. The hard thinking is theirs; we made it fast.
 Test sentences are from Wikipedia (CC BY-SA 4.0).
